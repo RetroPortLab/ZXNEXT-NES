@@ -70,6 +70,21 @@ module video_nes
 	input         clk_x5,
 	input         rst,
 
+`ifdef NES_LITE
+	// NEXTNESLite 0.6: the frame buffer (a frame in the SRAM, sram_nes.v)
+	input         fb576,        // 60 Hz games at 576p 50 Hz too, through the frame buffer
+	input         freeze,       // the game paused (the menu): the last frame from the buffer
+	output reg        fbw_t = 0,   // clk_nes: a word for the buffer (toggles, the word held)
+	output reg [14:0] fbw_a = 0,   //   {line, dot / 2}
+	output reg [15:0] fbw_d = 0,   //   {0, emphasis, dot 2n+1, dot 2n}
+	output reg        fbr_t = 0,   // clk_vid: read this line into the line store (toggles)
+	output reg  [7:0] fbr_line = 0,
+	input         clk_mem,      // the line store's write side (sram_nes.v)
+	input         fbl_we,
+	input   [7:0] fbl_a,        //   {line bit 0, dot / 2}
+	input  [15:0] fbl_d,
+`endif
+
 	output reg [7:0] vga_r, vga_g, vga_b,
 	output reg    vga_hs, vga_vs,
 
@@ -92,6 +107,9 @@ module video_nes
 (* ram_style = "block" *)          // NEXTNESLite: a block RAM, not ~300 LUTs of LUT RAM
 `endif
 reg   [8:0] lbuf  [0:1023];        // {emphasis, colour}
+`ifdef NES_LITE
+(* ram_style = "block" *)          // NEXTNESLite 0.6: a block RAM, not ~300 LUTs of LUT RAM
+`endif
 reg   [8:0] lbuf2 [0:1023];
 reg         hc = 0;
 reg   [9:0] h_in = 0;
@@ -134,6 +152,26 @@ always @(posedge clk_nes) begin
 end
 always @(posedge clk_nes) if (we) begin lbuf[wa] <= wd; lbuf2[wa] <= wd; end
 
+`ifdef NES_LITE
+// the frame buffer's writer: every NES dot also goes to the SRAM, two to a
+// word (a word every 8 clk_nes; the SRAM takes it within 32 of its clocks)
+reg  [7:0] wl = 0;
+reg  [5:0] fbw_c0 = 0;
+always @(posedge clk_nes) begin
+	if (hc && h_in < 10'd512 && v_in < 9'd240 && !h_in[0] && !sync_frame) wl <= v_in[7:0];
+	// (not while paused: the counters above run on, but the NES makes no
+	// picture, and the frame in the buffer is the one to show)
+	if (we && !freeze) begin
+		if (!wa[0]) fbw_c0 <= wd[5:0];
+		else begin
+			fbw_a <= {wl, wa[7:1]};
+			fbw_d <= {1'b0, wd[8:6], wd[5:0], fbw_c0};
+			fbw_t <= ~fbw_t;
+		end
+	end
+end
+`endif
+
 // ------------------------------------------------------------------ output timing (clk_vid)
 // (SNESNext 0.12 to 0.16, without the SNES's fields and 224-line mode.)
 // Every line is 858 clocks at 480p (exactly half a NES line) or 1573 at
@@ -152,10 +190,13 @@ reg  [1:0] m720_s = 0;
 // lines (CEA's 864, 0.7 % off: the NES's line is two of them), syncs at
 // CEA's places.  Not with 15 kHz RGB (that reads the 480p counters).
 reg        m576 = 0;
+reg        fbm = 0;                 // 0.6: 576p for a 60 Hz game, from the frame buffer, not locked
+reg  [1:0] frz_s = 0;
+wire       use_fb = fbm | frz_s[1]; // the picture from the frame buffer
 wire [10:0] H_ACT = m720 ? 11'd1280 : 11'd720;
 wire [10:0] H_SS  = m720 ? 11'd1328 : m576 ? 11'd732 : 11'd736;
 wire [10:0] H_SE  = m720 ? 11'd1368 : m576 ? 11'd796 : 11'd798;
-wire [10:0] H_TOT = m720 ? 11'd1573 : 11'd858;
+wire [10:0] H_TOT = m720 ? 11'd1573 : fbm ? 11'd864 : 11'd858;
 wire [9:0]  V_ACT = m720 ? 10'd720  : m576 ? 10'd576 : 10'd480;
 wire [9:0]  V_SS  = m720 ? 10'd725  : m576 ? 10'd581 : 10'd489;
 wire [9:0]  V_SE  = m720 ? 10'd730  : m576 ? 10'd586 : 10'd495;
@@ -167,9 +208,13 @@ reg  [9:0] v = 0;
 reg  [9:0] n_cur = 10'd262;           // NES lines in the coming frame
 // (v_tot follows the mode at once: with no game running there is no lock
 // to set it: SNESNext 0.13)
-wire [9:0] v_tot = m720 ? n_cur + {n_cur[8:0], 1'b0} : {n_cur[8:0], 1'b0};
+wire [9:0] v_tot = m720 ? n_cur + {n_cur[8:0], 1'b0} : fbm ? 10'd625 : {n_cur[8:0], 1'b0};
 `ifdef NES_LITE
-always @(posedge clk_vid) m576 <= !m720 && !rgb15k && n_cur > 10'd280;
+always @(posedge clk_vid) begin
+	m576  <= !m720 && !rgb15k && (n_cur > 10'd280 || fb576);
+	fbm   <= !m720 && !rgb15k && fb576 && n_cur <= 10'd280;
+	frz_s <= {frz_s[0], freeze};
+end
 `endif
 reg  [2:0] sync_s = 0;
 reg [10:0] m_out = 0;
@@ -229,7 +274,7 @@ always @(posedge clk_vid) begin
 		nl = (v >= v_tot - 1'd1) ? 10'd0 : v + 1'd1;
 		h <= 0;
 		v <= nl;
-		h_len <= (nl == ADJ_LINE) ? H_TOT + {{3{adj[7]}}, adj} : H_TOT;
+		h_len <= (nl == ADJ_LINE && !fbm) ? H_TOT + {{3{adj[7]}}, adj} : H_TOT;
 	end
 	else h <= h + 1'd1;
 	if (h == h_len - 1'd1) m_out <= m_out + 1'd1;
@@ -240,7 +285,8 @@ always @(posedge clk_vid) begin
 		dbg_lock_v <= v; dbg_out_lines <= m_out; m_out <= 0;
 		// normally v and h are already right here; only a change of frame
 		// length (or the start) moves them (v: the next clock)
-		if (h > 11'd7 || h < 11'd1) h <= 11'd4;
+		// (0.6: not with the frame buffer's 576p, which runs on its own)
+		if (!fbm && (h > 11'd7 || h < 11'd1)) h <= 11'd4;
 		dv_phase <= 2'd3;                  // start the sum next clock
 	end
 	else if (dv_phase == 2'd3) begin
@@ -256,12 +302,12 @@ always @(posedge clk_vid) begin
 			// 576p (n: the coming frame's lines): picture line 0 is output line V_OFF
 			if (!m720 && !rgb15k && n > 10'd280) lr = 11'd48 - {1'b0, k} - 11'd2;
 `endif
-			v  <= lr[9:0];
+			if (!fbm) v <= lr[9:0];
 			dv_num  <= {8'd0, f_in_s} * NUM + carry;
 			dv_den  <= {17'd0, DEN};
 			dv_rem  <= 0; dv_q <= 0; dv_step <= 0;
 		end
-		dv_phase <= 2'd1;
+		dv_phase <= fbm ? 2'd0 : 2'd1;
 	end
 end
 
@@ -280,6 +326,18 @@ always @(posedge clk_vid) begin
 		else v_ok <= 0;                   // the frame lock jumped: blank until line 0
 	end
 end
+`ifdef NES_LITE
+// the frame buffer's reader: each source line is fetched into the line
+// store (two lines, by the line's bit 0) during the line before it: line
+// vq + 1 while vq's first output line goes out, line 0 on the line before
+// the picture (sram_nes.v reads its 128 words in about 10 us)
+always @(posedge clk_vid) if (use_fb && h == 11'd20) begin
+	if ((v + 1'd1 == V_OFF) || (V_OFF == 10'd0 && v == v_tot - 1'd1)) begin fbr_line <= 8'd0; fbr_t <= ~fbr_t; end
+	else if (v_ok && vr == 2'd0 && vq < 10'd239) begin fbr_line <= vq[7:0] + 1'd1; fbr_t <= ~fbr_t; end
+end
+reg [15:0] fbl [0:255];
+always @(posedge clk_mem) if (fbl_we) fbl[fbl_a] <= fbl_d;
+`endif
 wire        src_in = vq < 10'd240;
 wire  [1:0] src_line = vq[1:0];
 
@@ -345,6 +403,14 @@ wire        ov = ov_f(ovm, vq, dot);
 reg   [8:0] pix9 = 0;
 reg   [2:0] w0 = 0;
 reg         de0 = 0, hs0 = 0, vs0 = 0, odd0 = 0, pic0 = 0;
+`ifdef NES_LITE
+reg  [15:0] fbq = 0;
+reg         fbd0 = 0, ufb = 0;
+always @(posedge clk_vid) begin fbq <= fbl[{vq[0], dot[7:1]}]; fbd0 <= dot[0]; ufb <= use_fb; end
+wire  [8:0] pixv = ufb ? {fbq[14:12], fbd0 ? fbq[11:6] : fbq[5:0]} : pix9;
+`else
+wire  [8:0] pixv = pix9;
+`endif
 always @(posedge clk_vid) begin
 	pix9 <= lbuf[{src_line, dot}];
 	w0   <= soft_edges ? w_now : 3'd0;
@@ -390,9 +456,9 @@ reg  [23:0] rgb_rom = 0, rgb_cus = 0, rgbe = 0, rgb3 = 0, rgb4 = 0;
 reg   [2:0] em1 = 0, w1 = 0, w2 = 0, w3 = 0;
 reg   [3:0] de_p = 0, hs_p = 0, vs_p = 0, odd_p = 0, pic_p = 0;
 always @(posedge clk_vid) begin
-	rgb_rom <= pal_rom[{pal_s, pix9[5:0]}];
-	rgb_cus <= cpal[pix9[5:0]];
-	em1 <= pix9[8:6]; w1 <= w0;
+	rgb_rom <= pal_rom[{pal_s, pixv[5:0]}];
+	rgb_cus <= cpal[pixv[5:0]];
+	em1 <= pixv[8:6]; w1 <= w0;
 	rgbe <= emph((pal_s == 4'd15) ? rgb_cus : rgb_rom, em1); w2 <= w1;
 	rgb3 <= rgbe; w3 <= w2;
 	rgb4 <= (w3 == 3'd0) ? rgb3 : {mix8(rgb3[23:16], rgbe[23:16], w3), mix8(rgb3[15:8], rgbe[15:8], w3), mix8(rgb3[7:0], rgbe[7:0], w3)};
@@ -447,7 +513,11 @@ reg         de15a = 0, pic15a = 0, hs15a = 0, vs15a = 0;
 always @(posedge clk_vid) begin
 	q15    <= lbuf2[{l15[1:0], col15}];
 	de15a  <= in15;
+`ifdef NES_LITE
+	pic15a <= in15 && v_ok && !ov15 && !blank && !frz_s[1];   // (paused: the NES makes no picture)
+`else
 	pic15a <= in15 && v_ok && !ov15 && !blank;
+`endif
 	hs15a  <= (h15 >= 11'd3) && (h15 < 11'd122);
 	if (h15 == 11'd3) vs15a <= pal312 ? (l15 >= 9'd270 && l15 < 9'd273) : (l15 >= 9'd244 && l15 < 9'd247);
 end

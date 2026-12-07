@@ -80,6 +80,12 @@ wire [29:0] pal_w;
 wire        pal_t;
 wire [15:0] io_din, video_cfg;
 wire  [7:0] misc;
+`ifdef NES_LITE
+wire        freeze, fbw_t, fbr_t, fbl_we;
+wire [14:0] fbw_a;
+wire [15:0] fbw_d, fbl_d;
+wire  [7:0] fbr_line, fbl_a;
+`endif
 
 nesnext_core #(.FW_HEX("fw.hex")) core
 (
@@ -95,6 +101,10 @@ nesnext_core #(.FW_HEX("fw.hex")) core
 	.io_osd(io_osd), .io_strobe(io_strobe), .io_din(io_din),
 	.audio_l(), .audio_r(), .pcm_l(pcm), .pcm_r(pcm_r), .pcm_ce(pcm_ce), .emphasis(emphasis), .pal_w(pal_w), .pal_t(pal_t),
 	.misc(misc), .video_cfg(video_cfg), .dvi_mode(dvi_mode)
+`ifdef NES_LITE
+	, .freeze(freeze), .fbw_t(fbw_t), .fbw_a(fbw_a), .fbw_d(fbw_d), .fbr_t(fbr_t), .fbr_line(fbr_line),
+	.fbl_we(fbl_we), .fbl_a(fbl_a), .fbl_d(fbl_d)
+`endif
 );
 assign status  = core.status;
 assign core_st = core.core_status;
@@ -112,6 +122,10 @@ video_nes video
 `endif
 	.io_osd(io_osd), .io_strobe(io_strobe), .io_din(io_din),
 	.clk_vid(clk_vid), .clk_x5(1'b0), .rst(reset),
+`ifdef NES_LITE
+	.fb576(video_cfg[9]), .freeze(freeze), .fbw_t(fbw_t), .fbw_a(fbw_a), .fbw_d(fbw_d), .fbr_t(fbr_t), .fbr_line(fbr_line),
+	.clk_mem(clk_mem), .fbl_we(fbl_we), .fbl_a(fbl_a), .fbl_d(fbl_d),
+`endif
 	.vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b), .vga_hs(vga_hs), .vga_vs(vga_vs),
 	.tmds_p(), .tmds_n(),
 	.dbg_nes_lines(d_nl), .dbg_frame_clks(d_fc), .dbg_lock_v(d_lv), .dbg_out_lines(d_ol)

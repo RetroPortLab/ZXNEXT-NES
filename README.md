@@ -9,6 +9,10 @@ screen, with its own on-screen menu for choosing games and settings.
 
 ## What's new
 
+**0.6:** **HDMI video** on the Video page: 480p 60 Hz, or 576p 50 Hz for
+screens that show 60 Hz badly (60 Hz games then leave out 1 frame in 6). The
+paused game now stays on the screen behind the menu.
+
 **0.5:** PAL and Dendy games go out as 720 x 576 at 50 Hz, the Next's own
 HDMI mode, for screens that show 480p at 60 Hz badly (grey or wrong colours).
 
@@ -28,8 +32,8 @@ HDMI mode, for screens that show 480p at 60 Hz badly (grey or wrong colours).
   few seconds after the game saves.
 - NTSC, PAL or Dendy timing.
 - HDMI at 720 x 480, 60 Hz for NTSC games, or 720 x 576, 50 Hz for PAL and
-  Dendy (picture only; the sound comes from the Next's audio jack), and VGA at
-  the same time, or 15 kHz RGB on the VGA port for an RGB
+  Dendy, or 720 x 576, 50 Hz for everything (picture only; the sound comes
+  from the Next's audio jack), and VGA at the same time, or 15 kHz RGB on the VGA port for an RGB
   monitor or a SCART TV.
 - 15 palettes or your own `.pal` file, scanlines, aspect ratio 4:3, 8:7 or
   1:1, and the overscan cropped as you like.
@@ -109,7 +113,7 @@ back.
 | Cold reset (reload) | Loads the game again from the card, as if switched off and on |
 | Invert mirroring | For the odd badly made `.nes` file whose scrolling is wrong; reloads the game |
 | Game Genie | The game's codes on or off |
-| Pause in menu | Holds the game still while the menu is open |
+| Pause in menu | Holds the game still while the menu is open; the game stays on the screen behind it |
 | Controls, Video, Sound | Open those pages (below) |
 | Exit menu | Back to the game |
 
@@ -132,6 +136,7 @@ The **Video** page:
 | Palette | 15 built in, or Custom: your own `\nes\palette.pal` |
 | Scanlines | Off, 25 %, 50 % or 75 % |
 | Overscan | Shown, or black at the top and bottom, the left edge, both, all four edges, or more |
+| HDMI video | 480p 60 Hz (NTSC games at 720 x 480, 60 Hz), or 576p 50 Hz: every game at 720 x 576, 50 Hz, for screens that show 60 Hz badly; 60 Hz games then leave out 1 frame in 6, so fast scrolling can judder a little. PAL and Dendy games are at 576p either way |
 | Aspect ratio | 4:3, 8:7 pixels (the NES's own shape) or 1:1 square pixels |
 | VGA output | 480p, or 15 kHz RGB (see below) |
 | 15 kHz sync | Composite on the HSYNC pin, or separate H and V syncs |

@@ -99,6 +99,19 @@ module nesnext_core #(
 	output  [7:0] misc,
 	output [15:0] video_cfg,
 	output        dvi_mode
+`ifdef NES_LITE
+	,
+	// NEXTNESLite 0.6: the frame buffer (video_nes.v / sram_nes.v)
+	output        freeze,       // the game paused
+	input         fbw_t,
+	input  [14:0] fbw_a,
+	input  [15:0] fbw_d,
+	input         fbr_t,
+	input   [7:0] fbr_line,
+	output        fbl_we,
+	output  [7:0] fbl_a,
+	output [15:0] fbl_d
+`endif
 );
 
 assign sram_ce_n = 1'b0;
@@ -439,7 +452,12 @@ NES nes
 assign pal_video = |st_n[2:1];
 assign palette   = st_n[6:3];
 assign hide_overscan = 1'b0;                 // (0.6: video_cfg's overscan modes)
+`ifdef NES_LITE
+assign blank     = init_reset;                // paused: the frame buffer's picture (0.6)
+assign freeze    = st_n[19];
+`else
 assign blank     = init_reset | st_n[19];     // paused: no picture (the NES makes none)
+`endif
 
 // ------------------------------------------------------------------ memory
 // the loader's writes go out in the CPU's half of the memory cycle (MiST)
@@ -480,6 +498,16 @@ sram_nes mem
 	.c_req        (sv_req),
 	.c_ack        (sv_ack),
 	.c_q          (sv_q),
+`ifdef NES_LITE
+	.d_t          (fbw_t),
+	.d_a          (fbw_a),
+	.d_d          (fbw_d),
+	.e_t          (fbr_t),
+	.e_line       (fbr_line),
+	.fbl_we       (fbl_we),
+	.fbl_a        (fbl_a),
+	.fbl_d        (fbl_d),
+`endif
 	.sram_a       (sram_a),
 	.sram_dout    (sram_dout),
 	.sram_dout_en (sram_dout_en),

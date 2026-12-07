@@ -44,6 +44,21 @@ module sram_nes
 	output reg        c_ack = 0,       // toggle
 	output reg  [7:0] c_q = 0,
 
+`ifdef NES_LITE
+	// NEXTNESLite 0.6: the frame buffer, 240 lines of 128 words at word
+	// 0x0D0000 (byte 0x1A0000: the fold's free 128 KB, the NES's $34xxxx).
+	// Port D (clk_nes, which is in step with clk): a word to write when d_t
+	// toggles; port E (clk_vid): e_t toggles for line e_line, whose 128
+	// words go to the video's line store (fbl_*).  Both after A, B and C.
+	input             d_t,
+	input      [14:0] d_a,
+	input      [15:0] d_d,
+	input             e_t,
+	input       [7:0] e_line,
+	output reg        fbl_we = 0,
+	output reg  [7:0] fbl_a = 0,
+	output reg [15:0] fbl_d = 0,
+`endif
 	// SRAM pins
 	output reg [20:0] sram_a = 0,
 	output reg [15:0] sram_dout = 0,
@@ -85,9 +100,21 @@ reg  [2:0] c_req_s = 0;
 reg        pc = 0;
 
 localparam S_IDLE = 0, S_RD1 = 1, S_RD2 = 2, S_RD3 = 3, S_WR1 = 4, S_WR2 = 5, S_WR3 = 6, S_WR4 = 7;
-localparam W_A = 0, W_B = 1, W_C = 2, W_CLR = 3;
+localparam W_A = 0, W_B = 1, W_C = 2, W_CLR = 3, W_D = 4, W_E = 5;
 reg [2:0] st = S_IDLE;
-reg [1:0] who = W_A;
+reg [2:0] who = W_A;
+`ifdef NES_LITE
+localparam [20:0] FB_BASE = 21'h0D0000;
+reg        d_t_d = 0, pd = 0;
+reg [14:0] pd_a = 0;
+reg [15:0] pd_d = 0;
+reg  [2:0] e_s = 0;
+reg        er = 0;                     // a line being read
+reg  [7:0] er_line = 0;
+reg  [6:0] er_i = 0;
+`else
+wire       pd = 1'b0, er = 1'b0;
+`endif
 reg       lo = 0;                      // the byte is the low one
 reg [20:0] clr_a = 0;
 
@@ -105,6 +132,13 @@ always @(posedge clk) begin
 
 	c_req_s <= {c_req_s[1:0], c_req};
 	if (c_req_s[2] ^ c_req_s[1]) pc <= 1;
+`ifdef NES_LITE
+	fbl_we <= 0;
+	d_t_d <= d_t;
+	if (d_t ^ d_t_d) begin pd <= 1; pd_a <= d_a; pd_d <= d_d; end
+	e_s <= {e_s[1:0], e_t};
+	if (e_s[2] ^ e_s[1]) begin er <= 1; er_line <= e_line; er_i <= 0; end   // (e_line held since the toggle)
+`endif
 
 	case (st)
 		S_IDLE: begin
@@ -146,6 +180,19 @@ always @(posedge clk) begin
 				end
 				else begin sram_oe_n <= 0; st <= S_RD1; end
 			end
+`ifdef NES_LITE
+			else if (pd) begin
+				pd <= 0; who <= W_D;
+				sram_a <= FB_BASE | {6'd0, pd_a};
+				sram_dout <= pd_d; sram_dout_en <= 1;
+				st <= S_WR1;
+			end
+			else if (er && !(e_s[2] ^ e_s[1])) begin
+				who <= W_E;
+				sram_a <= FB_BASE | {6'd0, er_line, er_i};
+				sram_oe_n <= 0; st <= S_RD1;
+			end
+`endif
 		end
 		S_RD1: st <= S_RD2;
 		S_RD2: st <= S_RD3;
@@ -155,6 +202,13 @@ always @(posedge clk) begin
 				W_A: a_q <= lo ? sram_din[7:0] : sram_din[15:8];
 				W_B: b_q <= lo ? sram_din[7:0] : sram_din[15:8];
 				W_C: begin c_q <= lo ? sram_din[7:0] : sram_din[15:8]; c_ack <= ~c_ack; end
+`ifdef NES_LITE
+				W_E: begin
+					fbl_we <= 1; fbl_a <= {er_line[0], er_i}; fbl_d <= sram_din;
+					er_i <= er_i + 1'd1;
+					if (&er_i) er <= 0;
+				end
+`endif
 				default: ;
 			endcase
 			st <= S_IDLE;

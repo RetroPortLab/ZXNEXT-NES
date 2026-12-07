@@ -142,6 +142,12 @@ wire  [8:0] scanline;
 wire  [3:0] palette;
 wire        pal_video, hide_overscan, blank, dvi_mode, io_osd, io_strobe;
 wire [15:0] io_din;
+`ifdef NES_LITE
+wire        freeze, fbw_t, fbr_t, fbl_we;
+wire [14:0] fbw_a;
+wire [15:0] fbw_d, fbl_d;
+wire  [7:0] fbr_line, fbl_a;
+`endif
 
 assign ram_data_io = sram_dout_en ? sram_dout : 16'hZZZZ;
 `ifdef NES_LITE
@@ -211,6 +217,18 @@ nesnext_core core
 	.misc        (misc),
 	.video_cfg   (video_cfg),
 	.dvi_mode    (dvi_mode)
+`ifdef NES_LITE
+	,
+	.freeze      (freeze),
+	.fbw_t       (fbw_t),
+	.fbw_a       (fbw_a),
+	.fbw_d       (fbw_d),
+	.fbr_t       (fbr_t),
+	.fbr_line    (fbr_line),
+	.fbl_we      (fbl_we),
+	.fbl_a       (fbl_a),
+	.fbl_d       (fbl_d)
+`endif
 );
 
 // ------------------------------------------------------------------ video: HDMI and VGA
@@ -259,6 +277,19 @@ video_nes video
 	.clk_vid  (clk_vid),
 	.clk_x5   (clk_vid5),
 	.rst      (~locked),
+`ifdef NES_LITE
+	.fb576    (video_cfg[9]),
+	.freeze   (freeze),
+	.fbw_t    (fbw_t),
+	.fbw_a    (fbw_a),
+	.fbw_d    (fbw_d),
+	.fbr_t    (fbr_t),
+	.fbr_line (fbr_line),
+	.clk_mem  (clk_mem),
+	.fbl_we   (fbl_we),
+	.fbl_a    (fbl_a),
+	.fbl_d    (fbl_d),
+`endif
 	.vga_r    (vga_r),
 	.vga_g    (vga_g),
 	.vga_b    (vga_b),

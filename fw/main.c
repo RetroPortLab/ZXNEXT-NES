@@ -17,7 +17,7 @@
 // NEXTNESLite: the KS2 build (make LITE=1): .nes games only, mappers as
 // lite_mappers.h (tools/lite_mappers.py), PRG up to 1 MB and CHR up to
 // 512 KB (the KS2's 2 MB), 480p, HDMI picture only, one SD card is enough
-#define VERSION "NEXTNESLite 0.5"
+#define VERSION "NEXTNESLite 0.6"
 #define GG_MAX 4             // Game Genie codes the KS2 build compares
 #include "lite_mappers.h"
 #else
@@ -87,6 +87,9 @@ static uint8_t sync_sep;         // 15 kHz: separate H and V sync
 static uint8_t hdmi720 = 0;      // KS2: 480p only
 #else
 static uint8_t hdmi720 = 1;      // (0.7: 720p on a new install) HDMI as 1280x720p 60 Hz instead of 720x480p (VGA then off; not with rgb15)
+#endif
+#ifdef LITE
+static uint8_t hdmi576;          // 0.6: 60 Hz games at 576p 50 Hz too (the frame buffer), for screens that show 480p badly
 #endif
 static uint8_t aspect;           // 0 4:3, 1 8:7, 2 1:1, 3 (720p) 4 pixels a dot
 static uint8_t soft;             // soft edges on uneven dots
@@ -182,6 +185,9 @@ static void cfg_save(void)
 	put_num(&f, "rgb15", rgb15);
 	put_num(&f, "sync_sep", sync_sep);
 	put_num(&f, "hdmi720", hdmi720);
+#ifdef LITE
+	put_num(&f, "hdmi576", hdmi576);
+#endif
 	put_num(&f, "aspect", aspect);
 	put_num(&f, "soft", soft);
 	put_num(&f, "channels_off", chan_off);
@@ -231,6 +237,9 @@ static void cfg_load(void)
 				}
 			}
 			else if (!strcmp(l, "hdmi720")) hdmi720 = x != 0;
+#ifdef LITE
+			else if (!strcmp(l, "hdmi576")) hdmi576 = x != 0;
+#endif
 			else if (!strcmp(l, "aspect")) { aspect = x & 3; have_aspect = 1; }
 			else if (!strcmp(l, "aspect43")) old_a43 = x != 0;          // (0.4, 0.5)
 			else if (!strcmp(l, "soft")) soft = x != 0;
@@ -311,6 +320,9 @@ static void set_video(void)
 {
 	VIDEO = (scanlines & 3) | ((uint32_t)aspect << 2) | (soft ? 0x10 : 0) | ((uint32_t)crop << 5) |
 	        (sync_sep ? 0x100 : 0) | (hdmi720 ? 0x4000 : 0);
+#ifdef LITE
+	if (hdmi576) VIDEO |= 0x200;      // [9]: 60 Hz games at 576p (next/video_nes.v)
+#endif
 	MISC  = (hdmi_audio ? 0 : MISC_DVI) | (rgb15 ? MISC_RGB15 : 0);
 }
 
@@ -688,7 +700,7 @@ enum { MI_GAME, MI_SIDE, MI_EJECT, MI_SAVE, MI_RESET, MI_COLD, MI_MIRROR, MI_GEN
 enum { MC_MDPAD, MC_PORT, MC_BTN0, MC_TURBO = MC_BTN0 + 4, MC_DEFAULT = MC_TURBO + 2, MC_KEYS, MC_BACK, CONTROLS_ITEMS };
 enum { KB_KEY0, KB_DEFAULT = KB_KEY0 + 4, KB_BACK, KEYS_ITEMS };
 #ifdef LITE
-enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_ASPECT, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS, MV_HDMIV = 100, MV_EDGE };
+enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_HDMIV, MV_ASPECT, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS, MV_EDGE = 100 };
 enum { MS_CH0, MS_CART = MS_CH0 + 5, MS_SPREAD, MS_FILTER, MS_JVOL, MS_JACK, MS_BACK, SOUND_ITEMS, MS_HDMI = 100, MS_HVOL };
 #else
 enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_HDMIV, MV_ASPECT, MV_EDGE, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS };
@@ -765,7 +777,11 @@ static int items(void)
 // lines shown greyed and stepped over
 static int item_off(int i)
 {
+#ifdef LITE
+	if (menu_mode == M_VIDEO) return (i == MV_SYNC && !rgb15) || (i == MV_HDMIV && rgb15);   // (15 kHz RGB: HDMI stays 480p)
+#else
 	if (menu_mode == M_VIDEO) return (i == MV_SYNC && !rgb15) || (i == MV_EDGE && hdmi720 && aspect >= 2);
+#endif
 	if (menu_mode == M_MAIN) return (i == MI_SIDE || i == MI_EJECT) && !is_fds;
 	return 0;
 }
@@ -807,7 +823,11 @@ static void draw_menu(void)
 		else if (!(st & CS_GAME)) draw_footer("Choose a game: Game", 0);
 		else if (menu_sel == MI_GENIE && !gg_count) draw_footer("Codes: /nes/cheats/<game>.txt", 0);
 		else if (menu_sel == MI_MIRROR || menu_sel == MI_COLD) draw_footer("Reloads the game", 0);
+#ifdef LITE
+		else if (menu_sel == MI_PAUSE) draw_footer("The game held still behind", 0);
+#else
 		else if (menu_sel == MI_PAUSE) draw_footer("Picture off while paused", 0);
+#endif
 		else draw_footer("Enter select   Esc close", 0);
 	}
 	else if (menu_mode == M_CONTROLS) {
@@ -859,7 +879,11 @@ static void draw_menu(void)
 			case MV_PAL:    osd_item(l, IC_VIDEO, "Palette", palette == 15 && !pal_ok ? "Custom: no file" : pal_names[palette], sel, 1); break;
 			case MV_SCAN:   osd_item(l, IC_VIDEO, "Scanlines", scan_names[scanlines], sel, 1); break;
 			case MV_CROP:   osd_item(l, IC_VIDEO, "Overscan", crop_names[crop], sel, 1); break;
+#ifdef LITE
+			case MV_HDMIV:  osd_item(l, IC_VIDEO, "HDMI video", hdmi576 ? "576p 50 Hz" : "480p 60 Hz", sel, 1); break;
+#else
 			case MV_HDMIV:  osd_item(l, IC_VIDEO, "HDMI video", hdmi720 ? "720p (VGA off)" : "480p", sel, 1); break;
+#endif
 			case MV_ASPECT: osd_item(l, IC_VIDEO, "Aspect ratio", aspect_names[aspect], sel, 1); break;
 			case MV_EDGE:   osd_item(l, IC_VIDEO, "Pixel edges", (hdmi720 && aspect >= 2) ? "sharp (even)" : soft ? "soft" : "sharp", sel, 1); break;
 			case MV_VGA:    osd_item(l, IC_VIDEO, "VGA output", rgb15 ? "15 kHz RGB" : hdmi720 ? "off (720p)" : "480p", sel, 1); break;
@@ -875,7 +899,11 @@ static void draw_menu(void)
 #endif
 		if (menu_sel == MV_SYS && sys_type) draw_footer("PAL/Dendy: 50 Hz", 0);
 		else if (menu_sel == MV_PAL && palette == 15) draw_footer(pal_ok ? "From /nes/palette.pal" : "Put /nes/palette.pal (192 B)", !pal_ok);
+#ifdef LITE
+		else if (menu_sel == MV_HDMIV) draw_footer(hdmi576 ? "60 Hz games: 1 frame in 6 left out" : "PAL games: 576p 50 Hz", 0);
+#else
 		else if (menu_sel == MV_HDMIV) draw_footer(hdmi720 ? "1280x720, VGA connector off" : "720x480, VGA too", 0);
+#endif
 		else if (menu_sel == MV_EDGE) draw_footer("Soft blends uneven dots", 0);
 		else if (menu_sel == MV_VGA && rgb15) draw_footer("15 kHz: CRT, SCART", 0);
 		else if (menu_sel == MV_SYNC) draw_footer("Composite: on the HSYNC pin", 0);
@@ -1047,7 +1075,11 @@ static void menu_key(int k)
 			case MV_PAL:    step(&palette, 16, d); if (palette == 15) pal_load(); break;
 			case MV_SCAN:   scanlines = (scanlines + d) & 3; break;
 			case MV_CROP:   step(&crop, 6, d); break;
+#ifdef LITE
+			case MV_HDMIV:  hdmi576 = !hdmi576; break;
+#else
 			case MV_HDMIV:  hdmi720 = !hdmi720; if (hdmi720) rgb15 = 0; else if (aspect == 3) aspect = 0; break;   // (15 kHz RGB runs from the 480p clocks)
+#endif
 			case MV_ASPECT: step(&aspect, hdmi720 ? 4 : 3, d); break;
 			case MV_EDGE:   soft = !soft; break;
 			case MV_VGA:    rgb15 = !rgb15; if (rgb15) { hdmi720 = 0; if (aspect == 3) aspect = 0; } break;
