@@ -191,6 +191,7 @@ Mapper30 map30(
 // Notes  :                                                                    //
 // Games  : Image Fight                                                        //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 Mapper32 map32(
 	.clk        (clk),
 	.ce         (ce),
@@ -214,6 +215,7 @@ Mapper32 map32(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : MMC2                                                               //
@@ -424,6 +426,7 @@ Mapper15 map15(
 // Notes  :                                                                    //
 // Games  : SD Gundam Gaiden, Dragon Ball 3, Famicom Jump II                   //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 wire map16_prg_write, map16_ovr;
 wire [7:0] map16_data_out;
 wire [17:0] map16_mapper_addr;
@@ -456,6 +459,7 @@ Mapper16 map16(
 	.mapper_prg_write(map16_prg_write),
 	.mapper_ovr(map16_ovr)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Jaleco 18                                                          //
@@ -464,6 +468,7 @@ Mapper16 map16(
 // Notes  :                                                                    //
 // Games  : Pizza Pop!, Plasma Ball, USA Ice Hockey in FC                      //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 Mapper18 map18(
 	.clk        (clk),
 	.ce         (ce),
@@ -487,6 +492,7 @@ Mapper18 map18(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : BNROM                                                              //
@@ -592,6 +598,7 @@ Mapper42 map42(
 // Notes  :                                                                    //
 // Games  : Spartan X 2, Daiku no Gen-san 2                                    //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 Mapper65 map65(
 	.clk        (clk),
 	.ce         (ce),
@@ -615,6 +622,7 @@ Mapper65 map65(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : GxROM                                                              //
@@ -655,6 +663,7 @@ Mapper66 map66(
 // Notes  :                                                                    //
 // Games  : Fantasy Zone II, Mito Koumon                                       //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 Mapper67 map67(
 	.clk        (clk),
 	.ce         (ce),
@@ -678,6 +687,7 @@ Mapper67 map67(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sunsoft-4                                                          //
@@ -686,6 +696,7 @@ Mapper67 map67(
 // Notes  :                                                                    //
 // Games  : After Burner (J), Majaraja                                         //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite 0.3: not in the KS2 build (Japan-only games, mostly)
 Mapper68 map68(
 	.clk        (clk),
 	.ce         (ce),
@@ -709,6 +720,7 @@ Mapper68 map68(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sunsoft FME-7                                                      //
@@ -1814,6 +1826,10 @@ wire  [7:0] mmc5_data  = 8'h00;
 wire [15:0] fds_audio  = audio_in;
 wire  [7:0] fds_data   = 8'h00;
 wire [15:0] vrc7_audio = audio_in;
+// (0.3: no Bandai FCG, so no EEPROM)
+wire        map16_prg_write = 1'b0, map16_ovr = 1'b0;
+wire  [7:0] map16_data_out = 8'h00;
+wire [17:0] map16_mapper_addr = 18'd0;
 `endif
 
 wire [15:0] ss5b_audio;

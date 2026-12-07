@@ -9,15 +9,15 @@ screen, with its own on-screen menu for choosing games and settings.
 
 ## What's new
 
-**0.2:** the first version for the KS2 (0.1 did not fit its FPGA).
+**0.3:** the first version for the KS2 (0.1 and 0.2 did not fit its FPGA).
 
 ## What it does
 
 - `.nes` cartridges (iNES and NES 2.0) with the common mappers: NROM, MMC1,
   UxROM, CNROM, AxROM, MMC2, MMC3, MMC4, MMC5, the Konami VRC chips, Namco 163,
-  Sunsoft, Bandai, Jaleco, Irem, Tengen RAMBO-1, Camerica and more (89 mapper
-  numbers). Games up to 1 MB of program and 512 KB of graphics, which covers
-  nearly every game.
+  Sunsoft FME-7, Tengen RAMBO-1, Camerica and more (80 mapper numbers).
+  Games up to 1 MB of program and 512 KB of graphics, which covers nearly
+  every game.
 - The extra sound chips of VRC6, Namco 163 and Sunsoft 5B games.
 - Battery saves, kept as `\nes\saves\<game>.sav` and written by themselves a
   few seconds after the game saves.
@@ -33,7 +33,9 @@ screen, with its own on-screen menu for choosing games and settings.
 
 Not in the KS2 version (they don't fit its FPGA): Famicom Disk System games,
 NSF music, the VRC7 and MMC5 sound chips (those games play, without their
-extra music channels), the rarer unlicensed and multicart mappers, 720p, HDMI
+extra music channels), the unlicensed and multicart mappers and a few
+Japan-only ones (Bandai FCG, Jaleco SS88006, Irem G-101 and H3001,
+Sunsoft-3 and -4), more than 4 Game Genie codes, 720p, HDMI
 sound, 15 kHz RGB and soft pixel edges. The KS3 version, NEXTNES, has them all.
 
 ## What you need
@@ -140,7 +142,7 @@ The **Sound** page:
 
 Put the codes for a game in `\nes\cheats\<game>.txt`, named like the game
 (`Super Mario Bros.nes` -> `\nes\cheats\Super Mario Bros.txt`): one 6- or
-8-letter code a line, `#` for a comment line. Up to 8 are used.
+8-letter code a line, `#` for a comment line. Up to 4 are used.
 
 ## Controls
 

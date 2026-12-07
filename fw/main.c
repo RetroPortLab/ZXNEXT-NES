@@ -17,10 +17,12 @@
 // NEXTNESLite: the KS2 build (make LITE=1): .nes games only, mappers as
 // lite_mappers.h (tools/lite_mappers.py), PRG up to 1 MB and CHR up to
 // 512 KB (the KS2's 2 MB), 480p, HDMI picture only, one SD card is enough
-#define VERSION "NEXTNESLite 0.2"
+#define VERSION "NEXTNESLite 0.3"
+#define GG_MAX 4             // Game Genie codes the KS2 build compares
 #include "lite_mappers.h"
 #else
 #define VERSION "NEXTNES 0.8"
+#define GG_MAX 8
 #endif
 #define MISC_RGB15 0x02   // MISC [1]: 15 kHz RGB on VGA
 #define MACHINE "Nintendo NES"
@@ -355,7 +357,7 @@ static void gg_load(const char *game)
 		if (f_read(&f, d, sizeof(scratch) - 1, &n) != FR_OK) n = 0;
 		d[n] = 0;
 		f_close(&f);
-		for (char *l = d; *l && gg_count < 8; ) {
+		for (char *l = d; *l && gg_count < GG_MAX; ) {
 			char *e = strchr(l, '\n'); if (e) *e = 0;
 			while (*l == ' ' || *l == '\t') l++;
 			int k[8], len = 0;

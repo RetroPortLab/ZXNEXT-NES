@@ -512,7 +512,11 @@ reg  [7:0] genie_data;
 integer gi;
 always @* begin
 	genie_ovr = 0; genie_data = 8'h00;
+`ifdef NES_LITE
+	for (gi = 0; gi < 4; gi = gi + 1)    // NEXTNESLite 0.3: 4 codes on the KS2
+`else
 	for (gi = 0; gi < 8; gi = gi + 1)
+`endif
 		if (gg && gg_table[gi*33+32] && addr[15] && addr[14:0] == gg_table[gi*33+16 +: 15] &&
 		    (!gg_table[gi*33+31] || gg_src == gg_table[gi*33+8 +: 8]) && gg_rd) begin
 			genie_ovr = 1; genie_data = gg_table[gi*33 +: 8];
