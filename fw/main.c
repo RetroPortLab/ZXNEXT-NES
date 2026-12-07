@@ -17,7 +17,7 @@
 // NEXTNESLite: the KS2 build (make LITE=1): .nes games only, mappers as
 // lite_mappers.h (tools/lite_mappers.py), PRG up to 1 MB and CHR up to
 // 512 KB (the KS2's 2 MB), 480p, HDMI picture only, one SD card is enough
-#define VERSION "NEXTNESLite 0.4"
+#define VERSION "NEXTNESLite 0.5"
 #define GG_MAX 4             // Game Genie codes the KS2 build compares
 #include "lite_mappers.h"
 #else

@@ -9,6 +9,9 @@ screen, with its own on-screen menu for choosing games and settings.
 
 ## What's new
 
+**0.5:** PAL and Dendy games go out as 720 x 576 at 50 Hz, the Next's own
+HDMI mode, for screens that show 480p at 60 Hz badly (grey or wrong colours).
+
 **0.4:** 15 kHz RGB on the VGA port, for an RGB monitor or a SCART TV.
 
 **0.3:** the first version for the KS2 (0.1 and 0.2 did not fit its FPGA).
@@ -24,8 +27,9 @@ screen, with its own on-screen menu for choosing games and settings.
 - Battery saves, kept as `\nes\saves\<game>.sav` and written by themselves a
   few seconds after the game saves.
 - NTSC, PAL or Dendy timing.
-- HDMI at 720 x 480 (picture only; the sound comes from the Next's audio
-  jack) and VGA at the same time, or 15 kHz RGB on the VGA port for an RGB
+- HDMI at 720 x 480, 60 Hz for NTSC games, or 720 x 576, 50 Hz for PAL and
+  Dendy (picture only; the sound comes from the Next's audio jack), and VGA at
+  the same time, or 15 kHz RGB on the VGA port for an RGB
   monitor or a SCART TV.
 - 15 palettes or your own `.pal` file, scanlines, aspect ratio 4:3, 8:7 or
   1:1, and the overscan cropped as you like.
@@ -124,7 +128,7 @@ The **Video** page:
 
 | Item | What it does |
 | --- | --- |
-| System | NTSC, PAL or Dendy (PAL and Dendy run at 50 Hz) |
+| System | NTSC (720 x 480, 60 Hz), or PAL or Dendy (720 x 576, 50 Hz) |
 | Palette | 15 built in, or Custom: your own `\nes\palette.pal` |
 | Scanlines | Off, 25 %, 50 % or 75 % |
 | Overscan | Shown, or black at the top and bottom, the left edge, both, all four edges, or more |

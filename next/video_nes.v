@@ -146,14 +146,21 @@ always @(posedge clk_nes) if (we) begin lbuf[wa] <= wd; lbuf2[wa] <= wd; end
 // none of its data islands.
 reg        m720 = 0;
 reg  [1:0] m720_s = 0;
+// NEXTNESLite 0.5: PAL and Dendy frames (312 NES lines, 624 output lines)
+// go out as 720x576p 50 Hz, the Next's own HDMI mode, for screens that show
+// 480p 60 Hz badly: the 480 picture lines 48 lines down (V_OFF), 858-clock
+// lines (CEA's 864, 0.7 % off: the NES's line is two of them), syncs at
+// CEA's places.  Not with 15 kHz RGB (that reads the 480p counters).
+reg        m576 = 0;
 wire [10:0] H_ACT = m720 ? 11'd1280 : 11'd720;
-wire [10:0] H_SS  = m720 ? 11'd1328 : 11'd736;
-wire [10:0] H_SE  = m720 ? 11'd1368 : 11'd798;
+wire [10:0] H_SS  = m720 ? 11'd1328 : m576 ? 11'd732 : 11'd736;
+wire [10:0] H_SE  = m720 ? 11'd1368 : m576 ? 11'd796 : 11'd798;
 wire [10:0] H_TOT = m720 ? 11'd1573 : 11'd858;
-wire [9:0]  V_ACT = m720 ? 10'd720  : 10'd480;
-wire [9:0]  V_SS  = m720 ? 10'd725  : 10'd489;
-wire [9:0]  V_SE  = m720 ? 10'd730  : 10'd495;
-wire [9:0]  ADJ_LINE = m720 ? 10'd722 : 10'd482;
+wire [9:0]  V_ACT = m720 ? 10'd720  : m576 ? 10'd576 : 10'd480;
+wire [9:0]  V_SS  = m720 ? 10'd725  : m576 ? 10'd581 : 10'd489;
+wire [9:0]  V_SE  = m720 ? 10'd730  : m576 ? 10'd586 : 10'd495;
+wire [9:0]  ADJ_LINE = m720 ? 10'd722 : m576 ? 10'd578 : 10'd482;
+wire [9:0]  V_OFF = m576 ? 10'd48 : 10'd0;
 
 reg [10:0] h = 0;
 reg  [9:0] v = 0;
@@ -161,6 +168,9 @@ reg  [9:0] n_cur = 10'd262;           // NES lines in the coming frame
 // (v_tot follows the mode at once: with no game running there is no lock
 // to set it: SNESNext 0.13)
 wire [9:0] v_tot = m720 ? n_cur + {n_cur[8:0], 1'b0} : {n_cur[8:0], 1'b0};
+`ifdef NES_LITE
+always @(posedge clk_vid) m576 <= !m720 && !rgb15k && n_cur > 10'd280;
+`endif
 reg  [2:0] sync_s = 0;
 reg [10:0] m_out = 0;
 reg [10:0] h_len = 11'd858;           // this line
@@ -242,6 +252,10 @@ always @(posedge clk_vid) begin
 			vt = m720 ? n + {n[8:0], 1'b0} : {n[8:0], 1'b0};
 			n_cur <= n;
 			lr = {1'b0, vt} - {1'b0, k} - 11'd2;
+`ifdef NES_LITE
+			// 576p (n: the coming frame's lines): picture line 0 is output line V_OFF
+			if (!m720 && !rgb15k && n > 10'd280) lr = 11'd48 - {1'b0, k} - 11'd2;
+`endif
 			v  <= lr[9:0];
 			dv_num  <= {8'd0, f_in_s} * NUM + carry;
 			dv_den  <= {17'd0, DEN};
@@ -259,7 +273,7 @@ reg        v_ok = 0;
 always @(posedge clk_vid) begin
 	v_prev <= v;
 	if (v != v_prev) begin
-		if (v == 10'd0) begin vq <= 0; vr <= 0; v_ok <= 1; end
+		if (v == V_OFF) begin vq <= 0; vr <= 0; v_ok <= 1; end
 		else if (v == v_prev + 1'd1) begin
 			if (vr == k[1:0] - 1'd1) begin vr <= 0; vq <= vq + 1'd1; end else vr <= vr + 1'd1;
 		end
@@ -281,9 +295,14 @@ wire  [1:0] src_line = vq[1:0];
 reg   [1:0] asp = 0;
 always @(posedge clk_vid) asp <= (!m720 && aspect == 2'd3) ? 2'd0 : aspect;
 reg  [10:0] X0 = 11'd8, XW = 11'd704;
-reg  [11:0] INC = 12'd2979;
+reg  [12:0] INC = 13'd2979;
 always @(posedge clk_vid) begin
-	case ({m720, asp})
+	if (m576) case (asp)        // 576p: the 480p widths x 5/6 (the taller pixels)
+		2'd1:    begin X0 <= 11'd91;  XW <= 11'd537;  INC <= 13'd3905; end
+		2'd2:    begin X0 <= 11'd125; XW <= 11'd469;  INC <= 13'd4472; end
+		default: begin X0 <= 11'd66;  XW <= 11'd587;  INC <= 13'd3573; end
+	endcase
+	else case ({m720, asp})
 		3'b000:  begin X0 <= 11'd8;   XW <= 11'd704;  INC <= 12'd2979; end
 		3'b001:  begin X0 <= 11'd38;  XW <= 11'd644;  INC <= 12'd3256; end
 		3'b010:  begin X0 <= 11'd78;  XW <= 11'd563;  INC <= 12'd3725; end
