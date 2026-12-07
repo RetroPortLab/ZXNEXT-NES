@@ -88,6 +88,9 @@ module video_nes
 // 256 dots), v from the PPU's line 0; both restarted when the PPU's
 // scanline goes from 511 (the pre-render line) to 0.  4 lines x 256 dots
 // of 6 bits; the second copy is the 15 kHz picture's read port.
+`ifdef NES_LITE
+(* ram_style = "block" *)          // NEXTNESLite: a block RAM, not ~300 LUTs of LUT RAM
+`endif
 reg   [8:0] lbuf  [0:1023];        // {emphasis, colour}
 reg   [8:0] lbuf2 [0:1023];
 reg         hc = 0;

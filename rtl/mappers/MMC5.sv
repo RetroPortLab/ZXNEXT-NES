@@ -166,12 +166,14 @@ always @(posedge clk) begin
 	// Mode 0/1 - Not readable (returns open bus), can only be written while the PPU is rendering (otherwise, 0 is written)
 	// Mode 2 - Readable and writable
 	// Mode 3 - Read-only
+`ifndef NES_LITE
 	if (extended_ram_mode != 3) begin
 		if (ppu_ce && !ppu_in_frame && !extended_ram_mode[1] && chr_write && (mirrbits == 2) && chr_ain[13])
 			expansion_ram[chr_ain[9:0]] <= chr_din;
 		else if (ce && prg_write && prg_ain[15:10] == 6'b010111) // $5C00-$5FFF
 			expansion_ram[prg_ain[9:0]] <= (extended_ram_mode[1] || ppu_in_frame) ? prg_din : 8'd0;
 	end
+`endif
 
 	if (~enable) begin
 		prg_bank_3 <= 7'h7F;
@@ -306,6 +308,17 @@ end
 // 2 - Use as ordinary RAM
 // 3 - Use as ordinary RAM, write protected
 wire [9:0] exram_read_addr = extended_ram_mode[1] ? prg_ain[9:0] : insplit ? split_addr : chr_ain[9:0];
+
+`ifdef NES_LITE
+// NEXTNESLite: the expansion RAM's write (the same two cases) as a single
+// port in a block of its own, so Vivado makes it a block RAM
+wire       exw_ppu = ppu_ce && !ppu_in_frame && !extended_ram_mode[1] && chr_write && (mirrbits == 2) && chr_ain[13];
+wire       exw_cpu = ce && prg_write && prg_ain[15:10] == 6'b010111;   // $5C00-$5FFF
+wire       exw     = (extended_ram_mode != 3) && (exw_ppu || exw_cpu);
+wire [9:0] exw_a   = exw_ppu ? chr_ain[9:0] : prg_ain[9:0];
+wire [7:0] exw_d   = exw_ppu ? chr_din : (extended_ram_mode[1] || ppu_in_frame) ? prg_din : 8'd0;
+always @(posedge clk) if (exw) expansion_ram[exw_a] <= exw_d;
+`endif
 
 always @(posedge clk) begin
 	last_read_ram <= expansion_ram[exram_read_addr];

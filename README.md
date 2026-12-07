@@ -9,7 +9,7 @@ screen, with its own on-screen menu for choosing games and settings.
 
 ## What's new
 
-**0.1:** the first version for the KS2.
+**0.2:** the first version for the KS2 (0.1 did not fit its FPGA).
 
 ## What it does
 
