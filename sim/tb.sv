@@ -104,7 +104,7 @@ video_nes video
 	.clk_nes(clk_nes), .color(color), .emphasis(emphasis), .scanline(scanline), .pal_w(pal_w), .pal_t(pal_t),
 	.palette(palette), .scanlines(video_cfg[1:0]), .overscan(video_cfg[7:5]), .aspect(video_cfg[3:2]), .mode720(sel720), .blank(blank),
 `ifdef NES_LITE
-	.soft_edges(1'b0), .sync_sep(1'b0), .dvi_mode(1'b1), .rgb15k(1'b0),
+	.soft_edges(1'b0), .sync_sep(video_cfg[8]), .dvi_mode(1'b1), .rgb15k(misc[1]),
 	.clk_sys(clk_sys), .pcm_l(16'd0), .pcm_r(16'd0), .pcm_ce(1'b0),
 `else
 	.soft_edges(video_cfg[4]), .sync_sep(video_cfg[8]), .dvi_mode(dvi_mode | misc[2]), .rgb15k(misc[1]),

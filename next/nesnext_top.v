@@ -228,11 +228,12 @@ video_nes video
 	.scanlines(video_cfg[1:0]),
 	.overscan (video_cfg[7:5]),
 `ifdef NES_LITE
-	// KS2: no soft edges, no 15 kHz RGB, no HDMI sound (room in the FPGA)
+	// KS2: no soft edges, no HDMI sound (room in the FPGA); 15 kHz RGB
+	// on VGA again in NEXTNESLite 0.4
 	.soft_edges(1'b0),
-	.sync_sep (1'b0),
+	.sync_sep (video_cfg[8]),
 	.dvi_mode (1'b1),
-	.rgb15k   (1'b0),
+	.rgb15k   (misc[1]),
 `else
 	.soft_edges(video_cfg[4]),
 	.sync_sep (video_cfg[8]),

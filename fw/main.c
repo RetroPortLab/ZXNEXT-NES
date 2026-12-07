@@ -17,7 +17,7 @@
 // NEXTNESLite: the KS2 build (make LITE=1): .nes games only, mappers as
 // lite_mappers.h (tools/lite_mappers.py), PRG up to 1 MB and CHR up to
 // 512 KB (the KS2's 2 MB), 480p, HDMI picture only, one SD card is enough
-#define VERSION "NEXTNESLite 0.3"
+#define VERSION "NEXTNESLite 0.4"
 #define GG_MAX 4             // Game Genie codes the KS2 build compares
 #include "lite_mappers.h"
 #else
@@ -262,7 +262,7 @@ static void cfg_load(void)
 	if (!have_aspect) aspect = old_a43 ? 0 : 3;
 	if (!have_lv) cart_lv = old_exp ? 3 : 0;
 #ifdef LITE
-	hdmi720 = 0; hdmi_audio = 0; rgb15 = 0; soft = 0;   // (not in the KS2 build)
+	hdmi720 = 0; hdmi_audio = 0; soft = 0;   // (not in the KS2 build)
 #endif
 	if (rgb15) hdmi720 = 0;          // (15 kHz RGB runs from the 480p clocks)
 	if (!hdmi720 && aspect == 3) aspect = 0;
@@ -688,7 +688,7 @@ enum { MI_GAME, MI_SIDE, MI_EJECT, MI_SAVE, MI_RESET, MI_COLD, MI_MIRROR, MI_GEN
 enum { MC_MDPAD, MC_PORT, MC_BTN0, MC_TURBO = MC_BTN0 + 4, MC_DEFAULT = MC_TURBO + 2, MC_KEYS, MC_BACK, CONTROLS_ITEMS };
 enum { KB_KEY0, KB_DEFAULT = KB_KEY0 + 4, KB_BACK, KEYS_ITEMS };
 #ifdef LITE
-enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_ASPECT, MV_BACK, VIDEO_ITEMS, MV_HDMIV = 100, MV_EDGE, MV_VGA, MV_SYNC };
+enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_ASPECT, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS, MV_HDMIV = 100, MV_EDGE };
 enum { MS_CH0, MS_CART = MS_CH0 + 5, MS_SPREAD, MS_FILTER, MS_JVOL, MS_JACK, MS_BACK, SOUND_ITEMS, MS_HDMI = 100, MS_HVOL };
 #else
 enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_HDMIV, MV_ASPECT, MV_EDGE, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS };
@@ -869,7 +869,7 @@ static void draw_menu(void)
 			if (item_off(i)) osd_style(l, ST_DIM);
 		}
 #ifdef LITE
-		osd_rule(1 + MV_CROP); osd_rule(1 + MV_ASPECT);
+		osd_rule(1 + MV_CROP); osd_rule(1 + MV_ASPECT); osd_rule(1 + MV_SYNC);
 #else
 		osd_rule(1 + MV_CROP); osd_rule(1 + MV_EDGE); osd_rule(1 + MV_SYNC);
 #endif

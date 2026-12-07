@@ -9,6 +9,8 @@ screen, with its own on-screen menu for choosing games and settings.
 
 ## What's new
 
+**0.4:** 15 kHz RGB on the VGA port, for an RGB monitor or a SCART TV.
+
 **0.3:** the first version for the KS2 (0.1 and 0.2 did not fit its FPGA).
 
 ## What it does
@@ -23,7 +25,8 @@ screen, with its own on-screen menu for choosing games and settings.
   few seconds after the game saves.
 - NTSC, PAL or Dendy timing.
 - HDMI at 720 x 480 (picture only; the sound comes from the Next's audio
-  jack) and VGA at the same time.
+  jack) and VGA at the same time, or 15 kHz RGB on the VGA port for an RGB
+  monitor or a SCART TV.
 - 15 palettes or your own `.pal` file, scanlines, aspect ratio 4:3, 8:7 or
   1:1, and the overscan cropped as you like.
 - Two joystick ports: Atari-style sticks or Mega Drive 3- and 6-button pads.
@@ -36,7 +39,7 @@ NSF music, the VRC7 and MMC5 sound chips (those games play, without their
 extra music channels), the unlicensed and multicart mappers and a few
 Japan-only ones (Bandai FCG, Jaleco SS88006, Irem G-101 and H3001,
 Sunsoft-3 and -4), more than 4 Game Genie codes, 720p, HDMI
-sound, 15 kHz RGB and soft pixel edges. The KS3 version, NEXTNES, has them all.
+sound and soft pixel edges. The KS3 version, NEXTNES, has them all.
 
 ## What you need
 
@@ -126,6 +129,8 @@ The **Video** page:
 | Scanlines | Off, 25 %, 50 % or 75 % |
 | Overscan | Shown, or black at the top and bottom, the left edge, both, all four edges, or more |
 | Aspect ratio | 4:3, 8:7 pixels (the NES's own shape) or 1:1 square pixels |
+| VGA output | 480p, or 15 kHz RGB (see below) |
+| 15 kHz sync | Composite on the HSYNC pin, or separate H and V syncs |
 
 The **Sound** page:
 
@@ -137,6 +142,25 @@ The **Sound** page:
 | Filter | Off, NES or Famicom output filtering |
 | Jack volume | 0 to 100 % in 8 steps |
 | Jack output | The Next's audio jack on or off |
+
+## 15 kHz RGB
+
+**Video → VGA output: 15 kHz RGB.** The VGA port then gives the NES's own
+picture: 256 x 240, 15.7 kHz lines, 60 Hz (50 Hz for PAL and Dendy), with no
+line doubling, as an RGB monitor or a SCART TV wants it. The menu appears on
+that picture; HDMI keeps showing the game at 480p without it.
+
+- Sync is composite (negative) on the VGA **HSYNC** pin (13); VSYNC (14) is
+  held high. **15 kHz sync** can make them separate instead.
+- For SCART: red, green, blue to pins 15, 11, 7 (with their grounds); sync from
+  HSYNC to pin 20 (composite video in) through about 470 Ω; pin 16 (RGB
+  switching) needs 1-3 V (for example +5 V through about 100 Ω, as most SCART
+  RGB cables do); and pin 8 for the TV's AV mode if it needs it.
+- The KS2's VGA port has 3 bits per colour, so the NES's colours come out a
+  little banded on it.
+
+If the picture won't show after switching, switch back from the menu on the
+HDMI picture, or delete `rgb15=1` from `\nes\nesnext.cfg`.
 
 ## Game Genie
 

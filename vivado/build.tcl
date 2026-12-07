@@ -81,10 +81,15 @@ report_utilization -file $out/utilization_synth.rpt
 report_utilization -hierarchical -hierarchical_depth 4 -file $out/utilization_synth_hier.rpt
 
 # ---- implementation
+# (NEXTNESLite 0.4: the XC7A15T-1 is slow and 90 % full, so placement and
+# routing work harder for timing; 0.3 missed one CPU-to-SRAM path by 24 ps)
 opt_design
-place_design
-phys_opt_design
-route_design
+place_design -directive ExtraTimingOpt
+phys_opt_design -directive AggressiveExplore
+route_design -directive Explore
+if {[get_property SLACK [get_timing_paths -max_paths 1 -nworst 1 -setup]] < 0} {
+	phys_opt_design -directive AggressiveExplore
+}
 write_checkpoint -force $out/post_route.dcp
 report_utilization    -file $out/utilization.rpt
 report_utilization -hierarchical -hierarchical_depth 4 -file $out/utilization_hier.rpt
