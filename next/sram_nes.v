@@ -1,0 +1,157 @@
+// NESNext: the NES's memory in the Next's 4 MB SRAM.
+//
+// The NES (MiST's nes.v) has two memory buses: the CPU's (PRG ROM/RAM, the
+// work RAM, and while a game loads the loader) and the PPU's (CHR ROM/RAM,
+// the name tables).  Each gives a 22-bit byte address and a read or write
+// strobe; a request is the strobe's rising edge, and the byte read stays on
+// the bus until the next read of that port.  On MiST they share an SDRAM
+// (MiST's sdram.sv, ports A and B, 85.9 MHz); here the SRAM serves them the
+// same way, faster: a read takes 3 clocks of clk (85.9 MHz, 35 ns), a write 5.
+//
+// Port C is the menu's (clk_sys): the battery save RAM, read and written a
+// byte at a time.  A request is a toggle of c_req (with c_addr, c_we, c_d
+// held); c_ack toggles back when it is done, with the byte in c_q.
+//
+// Byte address a: SRAM word a[21:1], low byte when a[0] = 0.
+// The whole SRAM is cleared at power-on (0.12 s); ready goes high after.
+//
+// GPL-2.0-or-later
+
+module sram_nes
+(
+	input             clk,             // 85.9 MHz (4 x the NES clock, same MMCM)
+	output reg        ready = 0,
+
+	// port A: the PPU
+	input      [21:0] a_addr,
+	input             a_rd,
+	input             a_we,
+	input       [7:0] a_d,
+	output reg  [7:0] a_q = 0,
+
+	// port B: the CPU / the loader
+	input      [21:0] b_addr,
+	input             b_rd,
+	input             b_we,
+	input       [7:0] b_d,
+	output reg  [7:0] b_q = 0,
+
+	// port C: the menu (another clock domain)
+	input      [21:0] c_addr,
+	input             c_we,
+	input       [7:0] c_d,
+	input             c_req,           // toggle
+	output reg        c_ack = 0,       // toggle
+	output reg  [7:0] c_q = 0,
+
+	// SRAM pins
+	output reg [20:0] sram_a = 0,
+	output reg [15:0] sram_dout = 0,
+	output reg        sram_dout_en = 0,
+	input      [15:0] sram_din,
+	output reg        sram_oe_n = 1,
+	output reg        sram_we_n = 1,
+	output reg        sram_ub_n = 0,
+	output reg        sram_lb_n = 0
+);
+
+// ------------------------------------------------------------ requests
+reg        a_rd_d = 0, a_we_d = 0, b_rd_d = 0, b_we_d = 0;
+reg        pa = 0, pb = 0;             // pending
+reg        pa_we = 0, pb_we = 0;
+reg [21:0] pa_a = 0, pb_a = 0;
+reg  [7:0] pa_d = 0, pb_d = 0;
+
+reg  [2:0] c_req_s = 0;
+reg        pc = 0;
+
+localparam S_IDLE = 0, S_RD1 = 1, S_RD2 = 2, S_RD3 = 3, S_WR1 = 4, S_WR2 = 5, S_WR3 = 6, S_WR4 = 7;
+localparam W_A = 0, W_B = 1, W_C = 2, W_CLR = 3;
+reg [2:0] st = S_IDLE;
+reg [1:0] who = W_A;
+reg       lo = 0;                      // the byte is the low one
+reg [20:0] clr_a = 0;
+
+// the request that goes next: C, then B, then A (as MiST's sdram.sv)
+wire       go_c = pc;
+wire       go_b = pb;
+wire       go_a = pa;
+
+always @(posedge clk) begin
+	// rising edges of the strobes
+	a_rd_d <= a_rd; a_we_d <= a_we;
+	b_rd_d <= b_rd; b_we_d <= b_we;
+	if ((a_rd & ~a_rd_d) | (a_we & ~a_we_d)) begin pa <= 1; pa_we <= a_we; pa_a <= a_addr; pa_d <= a_d; end
+	if ((b_rd & ~b_rd_d) | (b_we & ~b_we_d)) begin pb <= 1; pb_we <= b_we; pb_a <= b_addr; pb_d <= b_d; end
+
+	c_req_s <= {c_req_s[1:0], c_req};
+	if (c_req_s[2] ^ c_req_s[1]) pc <= 1;
+
+	case (st)
+		S_IDLE: begin
+			sram_oe_n <= 1; sram_we_n <= 1; sram_dout_en <= 0;
+			sram_ub_n <= 0; sram_lb_n <= 0;
+			if (!ready) begin
+				who <= W_CLR;
+				sram_a <= clr_a;
+				sram_dout <= 16'd0; sram_dout_en <= 1;
+				st <= S_WR1;
+			end
+			else if (go_c) begin
+				pc <= 0; who <= W_C; lo <= ~c_addr[0];
+				sram_a <= c_addr[21:1];
+				if (c_we) begin
+					sram_dout <= {c_d, c_d}; sram_dout_en <= 1;
+					sram_ub_n <= ~c_addr[0]; sram_lb_n <= c_addr[0];
+					st <= S_WR1;
+				end
+				else begin sram_oe_n <= 0; st <= S_RD1; end
+			end
+			else if (go_b) begin
+				pb <= 0; who <= W_B; lo <= ~pb_a[0];
+				sram_a <= pb_a[21:1];
+				if (pb_we) begin
+					sram_dout <= {pb_d, pb_d}; sram_dout_en <= 1;
+					sram_ub_n <= ~pb_a[0]; sram_lb_n <= pb_a[0];
+					st <= S_WR1;
+				end
+				else begin sram_oe_n <= 0; st <= S_RD1; end
+			end
+			else if (go_a) begin
+				pa <= 0; who <= W_A; lo <= ~pa_a[0];
+				sram_a <= pa_a[21:1];
+				if (pa_we) begin
+					sram_dout <= {pa_d, pa_d}; sram_dout_en <= 1;
+					sram_ub_n <= ~pa_a[0]; sram_lb_n <= pa_a[0];
+					st <= S_WR1;
+				end
+				else begin sram_oe_n <= 0; st <= S_RD1; end
+			end
+		end
+		S_RD1: st <= S_RD2;
+		S_RD2: st <= S_RD3;
+		S_RD3: begin
+			sram_oe_n <= 1;
+			case (who)
+				W_A: a_q <= lo ? sram_din[7:0] : sram_din[15:8];
+				W_B: b_q <= lo ? sram_din[7:0] : sram_din[15:8];
+				W_C: begin c_q <= lo ? sram_din[7:0] : sram_din[15:8]; c_ack <= ~c_ack; end
+				default: ;
+			endcase
+			st <= S_IDLE;
+		end
+		// address and data from the IDLE edge, WE low for two clocks (23 ns), data held one clock after
+		S_WR1: begin sram_we_n <= 0; st <= S_WR2; end
+		S_WR2: st <= S_WR3;
+		S_WR3: begin sram_we_n <= 1; st <= S_WR4; end
+		S_WR4: begin
+			sram_dout_en <= 0;
+			if (who == W_CLR) begin clr_a <= clr_a + 21'd1; if (&clr_a) ready <= 1; end
+			if (who == W_C) c_ack <= ~c_ack;
+			st <= S_IDLE;
+		end
+		default: st <= S_IDLE;
+	endcase
+end
+
+endmodule
