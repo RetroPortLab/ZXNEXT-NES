@@ -1002,6 +1002,9 @@ module APU (
 	assign Sq1Out = sq1_m;
 	assign Sq2Out = sq2_m;
 	APUMixer mixer (
+`ifdef NES_LITE
+		.clk          (clk),
+`endif
 		.square1      (sq1_m),
 		.square2      (sq2_m),
 		.noise        (audio_channels[3] ? NoiSample : 4'd0),
@@ -1038,6 +1041,9 @@ endmodule
 // to more closely match real systems.
 
 module APUMixer (
+`ifdef NES_LITE
+	input  logic        clk,      // NEXTNESLite: the big table read a clock late, from a block RAM
+`endif
 	input  logic  [3:0] square1,
 	input  logic  [3:0] square2,
 	input  logic  [3:0] triangle,
@@ -1086,6 +1092,12 @@ assign dmc_lut = '{
 	8'hAE, 8'hAF, 8'hB1, 8'hB2, 8'hB3, 8'hB5, 8'hB6, 8'hB8
 };
 
+`ifdef NES_LITE
+// NEXTNESLite (KS2): the triangle / noise / DMC table (the one below, as
+// rtl/apu_mix.hex) in a block RAM, read a clock late: ~250 LUTs less
+(* rom_style = "block" *) reg [15:0] mix_rom [0:511];
+initial $readmemh("apu_mix.hex", mix_rom);
+`else
 logic [15:0] mix_lut[512];
 assign mix_lut = '{
 	16'h0000, 16'h0128, 16'h024F, 16'h0374, 16'h0497, 16'h05B8, 16'h06D7, 16'h07F5,
@@ -1153,12 +1165,19 @@ assign mix_lut = '{
 	16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000,
 	16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000, 16'h0000
 };
+`endif
 
 wire [4:0] squares = square1 + square2;
 wire [15:0] ch1 = pulse_lut[squares];
 wire [8:0] mix = tri_lut[triangle] + noise_lut[noise] + dmc_lut[dmc];
+`ifdef NES_LITE
+reg  [15:0] ch1_q, ch2;
+always @(posedge clk) begin ch2 <= mix_rom[mix]; ch1_q <= ch1; end
+assign sample = ch1_q + ch2;
+`else
 wire [15:0] ch2 = mix_lut[mix];
 
 assign sample = ch1 + ch2;
+`endif
 
 endmodule

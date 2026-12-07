@@ -13,7 +13,15 @@
 #include "input.h"
 #include "fatfs/ff.h"
 
+#ifdef LITE
+// NEXTNESLite: the KS2 build (make LITE=1): .nes games only, mappers as
+// lite_mappers.h (tools/lite_mappers.py), PRG up to 1 MB and CHR up to
+// 512 KB (the KS2's 2 MB), 480p, HDMI picture only, one SD card is enough
+#define VERSION "NEXTNESLite 0.1"
+#include "lite_mappers.h"
+#else
 #define VERSION "NEXTNES 0.8"
+#endif
 #define MISC_RGB15 0x02   // MISC [1]: 15 kHz RGB on VGA
 #define MACHINE "Nintendo NES"
 #define HOME    "/nes"
@@ -65,11 +73,19 @@ static uint8_t pads_hold;        // pads kept from the console: menu just closed
 static uint8_t mdpad = 1;
 static uint8_t scanlines;
 static uint8_t crop;             // overscan: 0 shown, 1 top + bottom, 2 left, 3 both, 4 all edges, 5 more
+#ifdef LITE
+static uint8_t hdmi_audio = 0;   // KS2: picture only
+#else
 static uint8_t hdmi_audio = 1;
+#endif
 static uint8_t cart_lv = 3;      // cartridge sound: index into lv_q
 static uint8_t rgb15;            // VGA: 15 kHz RGB instead of 480p
 static uint8_t sync_sep;         // 15 kHz: separate H and V sync
+#ifdef LITE
+static uint8_t hdmi720 = 0;      // KS2: 480p only
+#else
 static uint8_t hdmi720 = 1;      // (0.7: 720p on a new install) HDMI as 1280x720p 60 Hz instead of 720x480p (VGA then off; not with rgb15)
+#endif
 static uint8_t aspect;           // 0 4:3, 1 8:7, 2 1:1, 3 (720p) 4 pixels a dot
 static uint8_t soft;             // soft edges on uneven dots
 static uint8_t chan_off;         // channels off: square 1, square 2, triangle, noise, DMC
@@ -243,6 +259,9 @@ static void cfg_load(void)
 	if (!have_crop) crop = old_ovs ? 3 : 0;
 	if (!have_aspect) aspect = old_a43 ? 0 : 3;
 	if (!have_lv) cart_lv = old_exp ? 3 : 0;
+#ifdef LITE
+	hdmi720 = 0; hdmi_audio = 0; rgb15 = 0; soft = 0;   // (not in the KS2 build)
+#endif
 	if (rgb15) hdmi720 = 0;          // (15 kHz RGB runs from the 480p clocks)
 	if (!hdmi720 && aspect == 3) aspect = 0;
 }
@@ -483,6 +502,20 @@ static int load_game(const char *path)
 	if (f_read(&f, hdr, 16, &n) != FR_OK || n != 16) n = 0;
 	f_close(&f);
 	if (n != 16) { strlcpy_(status_msg, "Too short for a game", sizeof(status_msg)); return 0; }
+#ifdef LITE
+	if (fds || nsf) { strlcpy_(status_msg, "Not on the KS2: .nes only", sizeof(status_msg)); return 0; }
+	if (!memcmp(hdr, "NES\x1a", 4)) {
+		int nes2 = (hdr[7] & 0x0C) == 0x08;
+		unsigned mapper = (hdr[6] >> 4) | (hdr[7] & 0xF0) | (nes2 ? (hdr[8] & 0x0F) << 8 : 0);
+		uint32_t prg = (uint32_t)(hdr[4] | (nes2 ? (hdr[9] & 0x0F) << 8 : 0)) << 14;
+		uint32_t chr = (uint32_t)(hdr[5] | (nes2 ? (hdr[9] & 0xF0) << 4 : 0)) << 13;
+		if (mapper > 255 || !((lite_mappers[mapper >> 5] >> (mapper & 31)) & 1)) {
+			snprintf_(status_msg, sizeof(status_msg), "Mapper %u: not on the KS2", mapper);
+			return 0;
+		}
+		if (prg > 0x100000 || chr > 0x80000) { strlcpy_(status_msg, "Too big for the KS2", sizeof(status_msg)); return 0; }
+	}
+#endif
 	if (fds) {
 		FILINFO fi;
 		if (f_stat(FDS_BIOS, &fi) != FR_OK) { strlcpy_(status_msg, "No " FDS_BIOS, sizeof(status_msg)); return 0; }
@@ -499,7 +532,11 @@ static int load_game(const char *path)
 		uint32_t body = fi.fsize - (memcmp(hdr, "FDS\x1a", 4) ? 0 : 16);
 		fds_sides = body / 65500; if (fds_sides < 1) fds_sides = 1; if (fds_sides > 4) fds_sides = 4;
 	}
+#ifdef LITE
+	else ok = send_file(path, 0, 0x180000 + 528) > 0;   // 1.5 MB, a header and a trainer
+#else
 	else ok = send_file(path, nsf ? 3 : 0, 0x300000) > 0;
+#endif
 	ok = ok && wait_loaded();
 	if (!ok) {
 		hold_reset = 0; status_write();
@@ -590,7 +627,11 @@ static int is_card_name(const char *n) { return (n[0] == '0' || n[0] == '1') && 
 static int wanted(const char *name)
 {
 	const char *e = ext_of(name);
+#ifdef LITE
+	return !strcasecmp(e, ".nes");
+#else
 	return !strcasecmp(e, ".nes") || !strcasecmp(e, ".fds") || !strcasecmp(e, ".nsf");
+#endif
 }
 
 // read the folder: the window becomes the entries after / from / before key
@@ -633,12 +674,24 @@ static void win_start(const char *name)
 
 // ------------------------------------------------------------ menu
 enum { M_MAIN, M_CONTROLS, M_KEYS, M_VIDEO, M_SOUND, M_FILES };
+#ifdef LITE
+// (the KS2 build's pages leave out what it hasn't got: those items are
+// numbered past the end, so they are never drawn or chosen)
+enum { MI_GAME, MI_SAVE, MI_RESET, MI_COLD, MI_MIRROR, MI_GENIE, MI_PAUSE,
+       MI_CONTROLS, MI_VIDEO, MI_SOUND, MI_EXIT, MAIN_ITEMS, MI_SIDE = 100, MI_EJECT };
+#else
 enum { MI_GAME, MI_SIDE, MI_EJECT, MI_SAVE, MI_RESET, MI_COLD, MI_MIRROR, MI_GENIE, MI_PAUSE,
        MI_CONTROLS, MI_VIDEO, MI_SOUND, MI_EXIT, MAIN_ITEMS };
+#endif
 enum { MC_MDPAD, MC_PORT, MC_BTN0, MC_TURBO = MC_BTN0 + 4, MC_DEFAULT = MC_TURBO + 2, MC_KEYS, MC_BACK, CONTROLS_ITEMS };
 enum { KB_KEY0, KB_DEFAULT = KB_KEY0 + 4, KB_BACK, KEYS_ITEMS };
+#ifdef LITE
+enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_ASPECT, MV_BACK, VIDEO_ITEMS, MV_HDMIV = 100, MV_EDGE, MV_VGA, MV_SYNC };
+enum { MS_CH0, MS_CART = MS_CH0 + 5, MS_SPREAD, MS_FILTER, MS_JVOL, MS_JACK, MS_BACK, SOUND_ITEMS, MS_HDMI = 100, MS_HVOL };
+#else
 enum { MV_SYS, MV_PAL, MV_SCAN, MV_CROP, MV_HDMIV, MV_ASPECT, MV_EDGE, MV_VGA, MV_SYNC, MV_BACK, VIDEO_ITEMS };
 enum { MS_CH0, MS_CART = MS_CH0 + 5, MS_SPREAD, MS_FILTER, MS_HDMI, MS_HVOL, MS_JVOL, MS_JACK, MS_BACK, SOUND_ITEMS };
+#endif
 static int list_busy(void) { return osd_visible() && menu_mode == M_FILES; }
 // Controls page, Enter on a NES button: the next pad button pressed becomes
 // its button.  1 waiting for every button up (the fire that chose the line),
@@ -813,7 +866,11 @@ static void draw_menu(void)
 			}
 			if (item_off(i)) osd_style(l, ST_DIM);
 		}
+#ifdef LITE
+		osd_rule(1 + MV_CROP); osd_rule(1 + MV_ASPECT);
+#else
 		osd_rule(1 + MV_CROP); osd_rule(1 + MV_EDGE); osd_rule(1 + MV_SYNC);
+#endif
 		if (menu_sel == MV_SYS && sys_type) draw_footer("PAL/Dendy: 50 Hz", 0);
 		else if (menu_sel == MV_PAL && palette == 15) draw_footer(pal_ok ? "From /nes/palette.pal" : "Put /nes/palette.pal (192 B)", !pal_ok);
 		else if (menu_sel == MV_HDMIV) draw_footer(hdmi720 ? "1280x720, VGA connector off" : "720x480, VGA too", 0);
@@ -839,7 +896,11 @@ static void draw_menu(void)
 			}
 		}
 		osd_rule(MS_CART); osd_rule(1 + MS_FILTER); osd_rule(1 + MS_JACK);
+#ifdef LITE
+		if (menu_sel == MS_CART) draw_footer("VRC6, Namco 163, Sunsoft 5B", 0);
+#else
 		if (menu_sel == MS_CART) draw_footer("VRC6/7, MMC5, Namco, FDS, 5B", 0);
+#endif
 		else if (menu_sel == MS_SPREAD) draw_footer("Square 1 left, square 2 right", 0);
 		else if (menu_sel == MS_FILTER) draw_footer(filter == 1 ? "90/440 Hz, 14 kHz" : filter == 2 ? "37 Hz, 14 kHz" : "As the chip makes it", 0);
 		else draw_footer("\x1e \x1f change   Esc back", 0);
@@ -866,7 +927,11 @@ static void draw_menu(void)
 		osd_rule(1);
 		if (!file_count) osd_item(3, 0, "Nothing here", 0, 0, 0);
 		if (status_msg[0]) draw_footer(status_msg, 1);
+#ifdef LITE
+		else draw_footer(".nes games", 0);
+#else
 		else draw_footer(".nes .fds .nsf", 0);
+#endif
 	}
 	osd_update();
 }

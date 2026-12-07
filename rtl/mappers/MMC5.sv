@@ -82,6 +82,9 @@ reg [7:0] multiplier_1;
 reg [7:0] multiplier_2;
 wire [15:0] multiply_result = multiplier_1 * multiplier_2;
 
+`ifdef NES_LITE
+(* ram_style = "block" *)   // NEXTNESLite: a block RAM, not ~400 LUTs of LUT RAM
+`endif
 reg [7:0] expansion_ram[0:1023]; // Block RAM, otherwise we need to time multiplex..
 reg [7:0] last_read_ram;
 reg [7:0] last_read_exattr;

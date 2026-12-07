@@ -164,15 +164,23 @@ wire [31:0] mem_addr, mem_wdata;
 wire  [3:0] mem_wstrb;
 reg  [31:0] mem_rdata;
 
+`ifdef NES_LITE
+// NEXTNESLite (KS2, as NEXTAmiga Lite): PicoRV32's small setup (no
+// multiply/divide, no barrel shifter, no counters), ~1300 LUTs less; the
+// firmware is built for RV32IC (fw/muldiv.c)
+localparam LITE = 1;
+`else
+localparam LITE = 0;
+`endif
 picorv32 #(
 	.COMPRESSED_ISA    (1),          // RV32C: the firmware is ~25 % smaller
-	.ENABLE_COUNTERS   (1),
+	.ENABLE_COUNTERS   (!LITE),
 	.ENABLE_COUNTERS64 (0),
 	.ENABLE_REGS_16_31 (1),
-	.ENABLE_REGS_DUALPORT(1),
-	.BARREL_SHIFTER    (1),
-	.ENABLE_MUL        (1),
-	.ENABLE_DIV        (1),
+	.ENABLE_REGS_DUALPORT(!LITE),
+	.BARREL_SHIFTER    (!LITE),
+	.ENABLE_MUL        (!LITE),
+	.ENABLE_DIV        (!LITE),
 	.CATCH_MISALIGN    (0),
 	.CATCH_ILLINSN     (0),
 	.PROGADDR_RESET    (32'h0000_0000),

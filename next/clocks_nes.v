@@ -119,6 +119,12 @@ BUFG bfb (.I(clkfb), .O(clkfb_buf));
 BUFG b0  (.I(c0), .O(clk_mem));
 BUFG b5  (.I(c1), .O(clk_nes));
 
+`ifdef NES_LITE
+// NEXTNESLite (KS2): 480p only, no 720p PLL
+assign clk_vid = clk_pix;
+BUFG mvid5 (.I(v1), .O(clk_vid5));
+wire locked_p = 1'b1;
+`else
 // ---- 720p: 74.25 MHz and five times it, in phase, from clk_pix
 wire pfb, pfb_buf, p0, p1, locked_p;
 PLLE2_BASE #(
@@ -145,6 +151,8 @@ BUFG bpfb (.I(pfb), .O(pfb_buf));
 // the output clocks: 480p or 720p
 BUFGMUX_CTRL mvid  (.I0(v0), .I1(p0), .S(sel720), .O(clk_vid));
 BUFGMUX_CTRL mvid5 (.I0(v1), .I1(p1), .S(sel720), .O(clk_vid5));
+
+`endif
 
 assign locked = locked_v & locked_m & locked_p;
 

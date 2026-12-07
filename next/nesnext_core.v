@@ -303,12 +303,16 @@ end
 reg init_reset = 1;
 always @(posedge clk_nes) if (downloading && (type_nes | type_fds | type_nsf)) init_reset <= 0;
 
-// Loopy's NSF player
+// Loopy's NSF player (not in NEXTNESLite: no .nsf on the KS2)
+wire [21:0] loader_addr;
+`ifdef NES_LITE
+wire [7:0] nsf_data = 8'h00;
+`else
 reg [7:0] nsf_player [0:4095];
 initial $readmemh("nsf.hex", nsf_player);
 reg [7:0] nsf_data = 0;
-wire [21:0] loader_addr;
 always @(posedge clk_nes) nsf_data <= nsf_player[loader_addr[11:0]];
+`endif
 
 wire  [7:0] loader_input = (loader_busy && !downloading) ? nsf_data : ioctl_dout_n;
 wire  [7:0] loader_write_data;

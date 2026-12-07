@@ -35,7 +35,11 @@ module tb
 	output [31:0] vdbg1,        // {NES lines [29:20], master clocks per frame [19:0]}
 	output [31:0] vdbg2         // {output line at the lock [20:11], output lines per lock [10:0]}
 );
+`ifdef NES_LITE
+assign sel720 = 1'b0;                 // NEXTNESLite: as the KS2 top (480p, picture only)
+`else
 assign sel720 = video_cfg[14] & ~misc[1];
+`endif
 wire [9:0] d_nl, d_lv; wire [19:0] d_fc; wire [10:0] d_ol;
 assign vdbg1 = {2'b0, d_nl, d_fc};
 assign vdbg2 = {11'd0, d_lv, d_ol};
@@ -59,9 +63,14 @@ always @(posedge clk_mem) begin
 		if (~sram_lb_n) mem[sram_a][7:0]  <= sram_dout[7:0];
 	end
 end
-// byte a: word a >> 1, low byte when a is even
-assign save_ram = {mem[21'h1E0003][15:8], mem[21'h1E0003][7:0], mem[21'h1E0002][15:8], mem[21'h1E0002][7:0],
-                   mem[21'h1E0001][15:8], mem[21'h1E0001][7:0], mem[21'h1E0000][15:8], mem[21'h1E0000][7:0]};
+// byte a: word a >> 1, low byte when a is even (NEXTNESLite: the battery RAM at byte 0x1E0000)
+`ifdef NES_LITE
+localparam [20:0] SV = 21'h0F0000;
+`else
+localparam [20:0] SV = 21'h1E0000;
+`endif
+assign save_ram = {mem[SV+3][15:8], mem[SV+3][7:0], mem[SV+2][15:8], mem[SV+2][7:0],
+                   mem[SV+1][15:8], mem[SV+1][7:0], mem[SV][15:8], mem[SV][7:0]};
 
 wire  [5:0] color;
 wire  [3:0] palette;
@@ -93,9 +102,14 @@ assign core_st = core.core_status;
 video_nes video
 (
 	.clk_nes(clk_nes), .color(color), .emphasis(emphasis), .scanline(scanline), .pal_w(pal_w), .pal_t(pal_t),
-	.palette(palette), .scanlines(video_cfg[1:0]), .overscan(video_cfg[7:5]), .soft_edges(video_cfg[4]), .sync_sep(video_cfg[8]), .dvi_mode(dvi_mode | misc[2]),
-	.rgb15k(misc[1]), .aspect(video_cfg[3:2]), .mode720(sel720), .blank(blank),
+	.palette(palette), .scanlines(video_cfg[1:0]), .overscan(video_cfg[7:5]), .aspect(video_cfg[3:2]), .mode720(sel720), .blank(blank),
+`ifdef NES_LITE
+	.soft_edges(1'b0), .sync_sep(1'b0), .dvi_mode(1'b1), .rgb15k(1'b0),
+	.clk_sys(clk_sys), .pcm_l(16'd0), .pcm_r(16'd0), .pcm_ce(1'b0),
+`else
+	.soft_edges(video_cfg[4]), .sync_sep(video_cfg[8]), .dvi_mode(dvi_mode | misc[2]), .rgb15k(misc[1]),
 	.clk_sys(clk_sys), .pcm_l(pcm), .pcm_r(pcm_r), .pcm_ce(pcm_ce),
+`endif
 	.io_osd(io_osd), .io_strobe(io_strobe), .io_din(io_din),
 	.clk_vid(clk_vid), .clk_x5(1'b0), .rst(reset),
 	.vga_r(vga_r), .vga_g(vga_g), .vga_b(vga_b), .vga_hs(vga_hs), .vga_vs(vga_vs),

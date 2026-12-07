@@ -1,0 +1,13 @@
+build/
+build_lite/
+fw/build/
+fw/build_sim/
+fw/build_simfl/
+sim/build/
+vivado/build/
+vivado/build_lite/
+*.jou
+*.log
+.Xil/
+rtl/chip/DSP/*.mif
+release/

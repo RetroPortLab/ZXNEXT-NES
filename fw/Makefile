@@ -1,12 +1,21 @@
 # NESNext control CPU firmware (RV32IMC, PicoRV32)
 # Needs clang + ld.lld (any recent LLVM) or set CC/LD to a riscv32 GCC.
+# NEXTNESLite: LITE=1 (the default in this folder) builds the KS2's: RV32IC
+# (its PicoRV32 has no multiply/divide: muldiv.c), -DLITE.  LITE=0: NEXTNES's.
+LITE    ?= 1
 CC      := clang
 LD      := ld.lld
 OBJCOPY := llvm-objcopy
+ifeq ($(LITE),1)
+TARGET  := --target=riscv32-unknown-elf -march=rv32ic -mabi=ilp32
+LITEDEF := -DLITE
+LITESRC := muldiv.c
+else
 TARGET  := --target=riscv32-unknown-elf -march=rv32imc -mabi=ilp32
+endif
 CFLAGS  := $(TARGET) -Os -ffreestanding -fno-common -fno-strict-aliasing -ffunction-sections -fdata-sections \
-           $(EXTRA) -Wall -Wno-unused-function -Wno-initializer-overrides -Wno-empty-body -I. -Ifatfs -Iinclude
-SRCS    := main.c lib.c sd.c osd.c input.c fatfs/ff.c fatfs/ffunicode.c
+           $(EXTRA) $(LITEDEF) -Wall -Wno-unused-function -Wno-initializer-overrides -Wno-empty-body -I. -Ifatfs -Iinclude
+SRCS    := main.c lib.c sd.c osd.c input.c $(LITESRC) fatfs/ff.c fatfs/ffunicode.c
 B       ?= build
 FWWORDS := 16384
 LDS     := link.ld

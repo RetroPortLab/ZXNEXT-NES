@@ -1,6 +1,8 @@
 // NESNext - the Nintendo Entertainment System (MiST's NES core) for the ZX Spectrum Next
 // Top level for the board Issue 5 (KS3: XC7A35T-CSG324, 4 MB SRAM, 8-bit
 // per channel VGA via ADV7125 + 74ALVC574).  Pinout as AmigaNext / PCENext / MTXNext.
+// NEXTNESLite (NES_LITE): the board Issue 4 (KS2: XC7A15T-CSG324, 2 MB SRAM,
+// 3 bits per colour VGA), as NEXTAmiga Lite; 480p, HDMI picture only.
 //
 //   2A03 (6502 CPU + APU), 2C02 PPU, the mappers of MiST's core (NROM, MMC1-5,
 //   VRC, Namco, Sunsoft, FDS and more); games, FDS disks and NSF from the SD card
@@ -15,7 +17,11 @@ module nesnext_top
 	input         clock_50_i,
 
 	// SRAM
+`ifdef NES_LITE
+	output [19:0] ram_addr_o,       // KS2: 2 MB
+`else
 	output [20:0] ram_addr_o,
+`endif
 	inout  [15:0] ram_data_io,
 	output        ram_cs_n_o,
 	output        ram_oe_n_o,
@@ -56,6 +62,13 @@ module nesnext_top
 	output        joysel_o,
 
 	// video
+`ifdef NES_LITE
+	output  [2:0] rgb_r_o,          // KS2: 3 bits per colour, resistor DAC
+	output  [2:0] rgb_g_o,
+	output  [2:0] rgb_b_o,
+	output        hsync_o,
+	output        vsync_o,
+`else
 	output  [3:0] rgb_r_o,          // DDR: bit n on rise, bit n+4 on fall
 	output  [3:0] rgb_g_o,
 	output  [3:0] rgb_b_o,
@@ -63,6 +76,7 @@ module nesnext_top
 	output        vsync_o,
 	output        vgaclk_o,         // ADV7125 clock (upper 4 bits)
 	output        vgaclkn_o,        // 74ALVC574 clock (lower 4 bits)
+`endif
 	output  [3:0] hdmi_p_o,
 	output  [3:0] hdmi_n_o,
 
@@ -90,7 +104,11 @@ wire [15:0] video_cfg;
 wire clk_sys, clk_mem, clk_nes, clk_pix, clk_ph, clk_vid, clk_vid5, locked;
 // HDMI 720p (video_cfg[14]), but not in 15 kHz RGB mode (misc[1]): the menu
 // is then on the RGB picture, which runs from the 480p clock
+`ifdef NES_LITE
+wire sel720 = 1'b0;                 // KS2: 480p only
+`else
 wire sel720 = video_cfg[14] & ~misc[1];
+`endif
 clocks_nes clocks
 (
 	.clk_50  (clock_50_i),
@@ -126,6 +144,10 @@ wire        pal_video, hide_overscan, blank, dvi_mode, io_osd, io_strobe;
 wire [15:0] io_din;
 
 assign ram_data_io = sram_dout_en ? sram_dout : 16'hZZZZ;
+`ifdef NES_LITE
+wire [20:0] sram_a21;
+assign ram_addr_o = sram_a21[19:0];
+`endif
 genvar ri;
 generate for (ri = 0; ri < 8; ri = ri + 1) begin : krow
 	assign keyb_row_o[ri] = keyb_row_n[ri] ? 1'bz : 1'b0;
@@ -141,7 +163,11 @@ nesnext_core core
 	.clk_mem     (clk_mem),
 	.clk_nes     (clk_nes),
 	.reset       (reset),
+`ifdef NES_LITE
+	.sram_a      (sram_a21),
+`else
 	.sram_a      (ram_addr_o),
+`endif
 	.sram_dout   (sram_dout),
 	.sram_dout_en(sram_dout_en),
 	.sram_din    (ram_data_io),
@@ -201,17 +227,31 @@ video_nes video
 	.pal_t    (pal_t),
 	.scanlines(video_cfg[1:0]),
 	.overscan (video_cfg[7:5]),
+`ifdef NES_LITE
+	// KS2: no soft edges, no 15 kHz RGB, no HDMI sound (room in the FPGA)
+	.soft_edges(1'b0),
+	.sync_sep (1'b0),
+	.dvi_mode (1'b1),
+	.rgb15k   (1'b0),
+`else
 	.soft_edges(video_cfg[4]),
 	.sync_sep (video_cfg[8]),
 	.dvi_mode (dvi_mode | misc[2]),
 	.rgb15k   (misc[1]),
+`endif
 	.aspect   (video_cfg[3:2]),
 	.mode720  (sel720),
 	.blank    (blank),
 	.clk_sys  (clk_sys),
+`ifdef NES_LITE
+	.pcm_l    (16'd0),
+	.pcm_r    (16'd0),
+	.pcm_ce   (1'b0),
+`else
 	.pcm_l    (pcm_l),
 	.pcm_r    (pcm_r),
 	.pcm_ce   (pcm_ce),
+`endif
 	.io_osd   (io_osd),
 	.io_strobe(io_strobe),
 	.io_din   (io_din),
@@ -229,6 +269,21 @@ video_nes video
 );
 
 
+`ifdef NES_LITE
+// VGA (Issue 4, KS2): three bits per colour straight to the resistor DAC, as
+// the Next core does it (NEXTAmiga Lite), from the 480p clock
+reg [8:0] rgb9 = 0;
+reg       hs_q = 1, vs_q = 1;
+always @(posedge clk_pix) begin
+	rgb9 <= {vga_r[7:5], vga_g[7:5], vga_b[7:5]};
+	hs_q <= vga_hs;
+	vs_q <= vga_vs;
+end
+assign {rgb_r_o, rgb_g_o, rgb_b_o} = rgb9;
+assign hsync_o = hs_q;
+assign vsync_o = vs_q;
+
+`else
 // VGA (Issue 5), as AmigaNext does it but from the 480p clock (in 720p mode
 // the VGA output is off: video_nes.v): colour through
 // ODDRs on clk_ph (~3 ns behind clk_pix), low nibble on the rising edge,
@@ -264,6 +319,8 @@ generate for (gi = 0; gi < 4; gi = gi + 1) begin : vga_bits
 	ODDR #(.DDR_CLK_EDGE("SAME_EDGE"), .INIT(1'b0), .SRTYPE("SYNC")) b
 		(.Q(rgb_b_o[gi]), .C(clk_ph), .CE(1'b1), .D1(rgb_fall[ 0+gi]), .D2(rgb_fall[ 4+gi]), .R(rst_pix), .S(1'b0));
 end endgenerate
+
+`endif
 
 // ------------------------------------------------------------------ reboot to the Next core
 // Firmware sets misc[7] (long press of the Next reset button); ICAPE2 IPROG

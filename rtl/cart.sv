@@ -358,6 +358,7 @@ MMC5 mmc5(
 // Notes  :                                                                    //
 // Games  : Videomation                                                        //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper13 map13(
 	.clk        (clk),
 	.ce         (ce),
@@ -381,6 +382,7 @@ Mapper13 map13(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Mapper 15                                                          //
@@ -389,6 +391,7 @@ Mapper13 map13(
 // Notes  :                                                                    //
 // Games  : Bao Xiao San Guo                                                   //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper15 map15(
 	.clk        (clk),
 	.ce         (ce),
@@ -412,6 +415,7 @@ Mapper15 map15(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Bandai 16                                                          //
@@ -522,6 +526,7 @@ Mapper34 map34(
 // Notes  :                                                                    //
 // Games  : Caltron 6-in-1                                                     //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper41 map41(
 	.clk        (clk),
 	.ce         (ce),
@@ -545,6 +550,7 @@ Mapper41 map41(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Mapper 42                                                          //
@@ -553,6 +559,7 @@ Mapper41 map41(
 // Notes  : Used for converted FDS carts.                                      //
 // Games  : Love Warrior Nicol, Green Beret (unl)                              //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper42 map42(
 	.clk        (clk),
 	.ce         (ce),
@@ -576,6 +583,7 @@ Mapper42 map42(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Irem H3001                                                         //
@@ -896,6 +904,7 @@ Mapper79 map79(
 // Notes  : No user ability to control dipswitch setting                       //
 // Games  : Fatal Fury 2, World Heroes 2, Dragon Ball Party                    //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper83 map83(
 	.clk        (clk),
 	.ce         (ce),
@@ -919,6 +928,7 @@ Mapper83 map83(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sunsoft                                                            //
@@ -958,6 +968,7 @@ Mapper89 map89(
 // Notes  :                                                                    //
 // Games  : Magic Dragon                                                       //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper107 map107(
 	.clk        (clk),
 	.ce         (ce),
@@ -981,6 +992,7 @@ Mapper107 map107(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : GTROM                                                              //
@@ -1020,6 +1032,7 @@ Mapper111 map111(
 // Notes  : Possibly merge-able with MMC3, only used for one bootleg game      //
 // Games  : Fire Emblem (unl)                                                  //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper165 map165(
 	.clk        (clk),
 	.ce         (ppu_ce), // PPU_CE
@@ -1043,6 +1056,7 @@ Mapper165 map165(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Magic Floor                                                        //
@@ -1051,6 +1065,7 @@ Mapper165 map165(
 // Notes  : Appears unused in modern packs?                                    //
 // Games  : Magic Floor                                                        //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper218 map218(
 	.clk        (clk),
 	.ce         (ce),
@@ -1074,6 +1089,7 @@ Mapper218 map218(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Active Enterprises                                                 //
@@ -1082,6 +1098,7 @@ Mapper218 map218(
 // Notes  :                                                                    //
 // Games  : Cheetamen                                                          //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper228 map228(
 	.clk        (clk),
 	.ce         (ce),
@@ -1105,6 +1122,7 @@ Mapper228 map228(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Maxi 15                                                            //
@@ -1115,6 +1133,7 @@ Mapper228 map228(
 //          the system itself is not behaving correctly.                       //
 // Games  : Maxi-15 Pack (unl)                                                 //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper234 map234(
 	.clk        (clk),
 	.ce         (ce),
@@ -1138,6 +1157,7 @@ Mapper234 map234(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : RAMBO1 (Tengen MMC3)                                               //
@@ -1177,6 +1197,7 @@ Rambo1 rambo1(
 // Notes  : This wraps the MMC1 mapper, consider merging more elegantly        //
 // Games  : Nintendo World Championships 1990 (start hack)                     //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 NesEvent nesev(
 	.clk        (clk),
 	.ce         (ce),
@@ -1200,6 +1221,7 @@ NesEvent nesev(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 
 //*****************************************************************************//
@@ -1397,6 +1419,7 @@ N163 n163(
 // Notes  :                                                                    //
 // Games  : Zelda - San Shen Zhi Li                                            //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper162 map162(
 	.clk        (clk),
 	.ce         (ce),
@@ -1420,6 +1443,7 @@ Mapper162 map162(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Nanjing 163                                                        //
@@ -1428,6 +1452,7 @@ Mapper162 map162(
 // Notes  :                                                                    //
 // Games  : Final Fantasy VII (163), Pokemon Yellow (163)                      //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Nanjing map163(
 	.clk        (clk),
 	.ce         (ce),
@@ -1454,6 +1479,7 @@ Nanjing map163(
 	.ppu_ce     (ppu_ce),
 	.ppuflags   (ppuflags)
 );
+`endif
 
 
 //*****************************************************************************//
@@ -1463,6 +1489,7 @@ Nanjing map163(
 // Notes  :                                                                    //
 // Games  : Final Fantasy V                                                    //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper164 map164(
 	.clk        (clk),
 	.ce         (ce),
@@ -1486,6 +1513,7 @@ Mapper164 map164(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sachen 8259                                                        //
@@ -1495,6 +1523,7 @@ Mapper164 map164(
 // Games  : The Great Wall (137), Silver Eagle (138), Hell Fighter (139),      //
 //          Super Cart 6 - 6 in 1(141), Strategist (150), Poker III (243)      //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Sachen8259 sachen(
 	.clk        (clk),
 	.ce         (ce),
@@ -1518,6 +1547,7 @@ Sachen8259 sachen(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sachen JV001                                                       //
@@ -1527,6 +1557,7 @@ Sachen8259 sachen(
 // Games  : Wei Lai Xiao Zi (136), Chinese Kungfu (147), Creatom (132),        //
 //          F-15 City War (173), Mahjong Block (172), Strike Wolf (36)         //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 SachenJV001 sachenj(
 	.clk        (clk),
 	.ce         (ce),
@@ -1550,6 +1581,7 @@ SachenJV001 sachenj(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Sachen NROM                                                        //
@@ -1558,6 +1590,7 @@ SachenJV001 sachenj(
 // Notes  :                                                                    //
 // Games  : Dancing Blocks, Magical Mathematics                                //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 SachenNROM sachenn(
 	.clk        (clk),
 	.ce         (ce),
@@ -1581,6 +1614,7 @@ SachenNROM sachenn(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : JY Company                                                         //
@@ -1590,6 +1624,7 @@ SachenNROM sachenn(
 // Games  : Aladdin (90), Power Rangers 3 (209), Warioland II (35),            //
 //          Tiny Toon Adventures 6 (211)                                       //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 JYCompany jycompany(
 	.clk        (clk),
 	.ce         (ce),
@@ -1615,6 +1650,7 @@ JYCompany jycompany(
 	// Special ports
 	.ppu_ce     (ppu_ce)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Mapper 91                                                          //
@@ -1625,6 +1661,7 @@ JYCompany jycompany(
 //          Mario & Sonic 2,  Mario Rider,                                     //
 //          1995 Super HIK 4-in-1 (JY-016), 1995 Super HiK 4-in-1 (JY-017)     //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper91 map91(
 	.clk        (clk),
 	.ce         (ce),
@@ -1649,6 +1686,7 @@ Mapper91 map91(
 	.audio_b    (audio_out_b),
 	.chr_ain_o  (chr_ain)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Mapper 225                                                         //
@@ -1657,6 +1695,7 @@ Mapper91 map91(
 // Notes  : Defining 225 as with 74'670 (4-nybble RAM) and 255 as without      //
 // Games  : 64-in-1 (225), 110-in-1 (255 - with glitched menu selection)       //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 Mapper225 map225(
 	.clk        (clk),
 	.ce         (ce),
@@ -1680,6 +1719,7 @@ Mapper225 map225(
 	.audio_in   (audio_in),
 	.audio_b    (audio_out_b)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : FDS                                                                //
@@ -1688,6 +1728,7 @@ Mapper225 map225(
 // Notes  : Uses a special wire to signal disk changes. Req. modified BIOS.    //
 // Games  : Bio Miracle for audio, Various unlicensed games for compatibility. //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 tri0 [1:0] fds_diskside_auto;
 MapperFDS mapfds(
 	.clk        (clk),
@@ -1718,6 +1759,7 @@ MapperFDS mapfds(
 	.fds_busy   (fds_busy),
 	.fds_eject  (fds_eject)
 );
+`endif
 
 //*****************************************************************************//
 // Name   : Mapper 31                                                          //
@@ -1726,6 +1768,7 @@ MapperFDS mapfds(
 // Notes  : Uses Mapper 31.15 (submapper) for NSF Player; NSF 1.0 only         //
 // Games  : Famicompo Pico 2014, NSF 1.0                                       //
 //*****************************************************************************//
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 wire [5:0] exp_audioe;
 NSF nsfplayer(
 	.clk        (clk),
@@ -1758,6 +1801,20 @@ NSF nsfplayer(
 	.audio_b    (audio_out_b),
 	.fds_din    (fds_data)
 );
+`endif
+
+
+`ifdef NES_LITE
+// NEXTNESLite (KS2): no FDS, NSF player, MMC5 or VRC7 sound chips; the
+// mappers that use these wires get the console's sound and nothing to read
+wire  [1:0] fds_diskside_auto = 2'b00;
+wire  [5:0] exp_audioe = 6'd0;
+wire [15:0] mmc5_audio = audio_in;
+wire  [7:0] mmc5_data  = 8'h00;
+wire [15:0] fds_audio  = audio_in;
+wire  [7:0] fds_data   = 8'h00;
+wire [15:0] vrc7_audio = audio_in;
+`endif
 
 wire [15:0] ss5b_audio;
 SS5b_mixed snd_5bm (
@@ -1786,6 +1843,7 @@ namco163_mixed snd_n163 (
 	.audio_out(n163_audio)
 );
 
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 wire [15:0] mmc5_audio;
 wire [7:0] mmc5_data;
 mmc5_mixed snd_mmc5 (
@@ -1800,7 +1858,9 @@ mmc5_mixed snd_mmc5 (
 	.audio_in(audio_in),
 	.audio_out(mmc5_audio)
 );
+`endif
 
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 wire [15:0] fds_audio;
 wire [7:0] fds_data;
 fds_mixed snd_fds (
@@ -1814,7 +1874,9 @@ fds_mixed snd_fds (
 	.audio_in(audio_in),
 	.audio_out(fds_audio)
 );
+`endif
 
+`ifndef NES_LITE   // NEXTNESLite: not in the KS2 build
 wire [15:0] vrc7_audio;
 vrc7_mixed snd_vrc7 (
 	.clk(clk),
@@ -1826,6 +1888,7 @@ vrc7_mixed snd_vrc7 (
 	.audio_in(audio_in),
 	.audio_out(vrc7_audio)
 );
+`endif
 
 wire [15:0] vrc6_audio;
 vrc6_mixed snd_vrc6 (
